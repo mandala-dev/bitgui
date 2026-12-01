@@ -25,6 +25,10 @@ Coordinates start at the viewport's bottom left. Text uses a baseline and an exc
 
 BitGUI draws into the current framebuffer and viewport. Use normal unpack settings with no pixel unpack buffer when constructing the atlas. For the UI pass, configure color writes and turn off depth, stencil and culling. Scissoring is host-controlled. Flush before changing the clip rectangle. The renderer uses texture unit zero, program and array-buffer bindings, attributes 0 and 1, and its own VAO in the core build. Rebind the host draw state before the next scene pass.
 
+## Widgets
+
+The public headers under `bitgui/` provide numeric and choice menus, a searchable tree navigator, a scrolling text panel, an RGB/HSV palette picker, a console with history, UTF-8 editing keys, and a frame timeline. Widgets enqueue geometry on a Canvas. The host routes input, supplies application data, and flushes once after composing its UI. Enable source-alpha blending for translucent panels. A tree model supplies its items in parent-before-child order. The console takes a submit callback which returns output and a flag for incomplete input.
+
 ## Verify
 
 Configure with BITGUI_TESTS=ON, build, and run CTest with a display and GL driver available. On Windows put SDL3.dll on PATH. The test compares framebuffer pixels to expected glyphs and rectangles at 1x and 2x. Run bitgui_pixels with tests/sample.bdf and an optional second BDF path to compare a text sample against that font's bitmap rows.

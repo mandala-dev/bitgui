@@ -3,7 +3,7 @@
 #include <memory>
 
 namespace bitgui {
-struct Color { float r, g, b; };
+struct Color { float r, g, b, a = 1.f; };
 
 // Coordinates are framebuffer pixels measured from the viewport's bottom left.
 class Canvas {

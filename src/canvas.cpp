@@ -8,16 +8,16 @@ namespace bitgui {
 namespace {
 #if BITGUI_GL_TARGET == 33
 constexpr char vertexHeader[] = "#version 330 core\n#define INPUT in\n#define OUTPUT out\n";
-constexpr char fragmentHeader[] = "#version 330 core\nin vec2 uv; in vec3 tint; out vec4 pixel;\n#define SAMPLE texture\n#define PIXEL pixel\n";
+constexpr char fragmentHeader[] = "#version 330 core\nin vec2 uv; in vec4 tint; out vec4 pixel;\n#define SAMPLE texture\n#define PIXEL pixel\n";
 #else
 constexpr char vertexHeader[] = "#version 110\n#define INPUT attribute\n#define OUTPUT varying\n";
-constexpr char fragmentHeader[] = "#version 110\nvarying vec2 uv; varying vec3 tint;\n#define SAMPLE texture2D\n#define PIXEL gl_FragColor\n";
+constexpr char fragmentHeader[] = "#version 110\nvarying vec2 uv; varying vec4 tint;\n#define SAMPLE texture2D\n#define PIXEL gl_FragColor\n";
 #endif
 constexpr char vertexBody[] = R"(
 INPUT vec4 point;
-INPUT vec3 color;
+INPUT vec4 color;
 OUTPUT vec2 uv;
-OUTPUT vec3 tint;
+OUTPUT vec4 tint;
 uniform vec2 viewport;
 void main() {
     gl_Position = vec4(point.xy * 2.0 / viewport - 1.0, 0.0, 1.0);
@@ -28,7 +28,7 @@ constexpr char fragmentBody[] = R"(
 uniform sampler2D atlas;
 void main() {
     if (SAMPLE(atlas, uv).r < 0.5) discard;
-    PIXEL = vec4(tint, 1.0);
+    PIXEL = tint;
 })";
 struct Vertex { float x, y, u, v; Color color; };
 struct Tile { int x, y; };
@@ -174,7 +174,7 @@ void Canvas::flush(int width, int height) {
         p.gl.bindBuffer(GL_ARRAY_BUFFER, p.buffer);
         p.gl.bufferData(GL_ARRAY_BUFFER, p.vertices.size()*sizeof(Vertex), p.vertices.data(), GL_STREAM_DRAW);
         p.gl.attribute(0, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex), nullptr);
-        p.gl.attribute(1, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), reinterpret_cast<void*>(offsetof(Vertex, color)));
+        p.gl.attribute(1, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex), reinterpret_cast<void*>(offsetof(Vertex, color)));
         p.gl.enableAttribute(0);
         p.gl.enableAttribute(1);
         glDrawArrays(GL_TRIANGLES, 0, static_cast<GLsizei>(p.vertices.size()));

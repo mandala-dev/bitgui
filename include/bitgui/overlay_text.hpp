@@ -1,0 +1,25 @@
+#pragma once
+
+#include "canvas.hpp"
+
+#include <initializer_list>
+#include <optional>
+#include <string_view>
+
+namespace bitgui {
+int drawBdfLine(Canvas& canvas, std::string_view text, int x, int right, int baseline, Color color);
+
+enum class CalloutAnchor { left, center, right };
+
+struct CalloutRow {
+    int x = 0, y = 0, width = 0, height = 0;
+    bool contains(int px, int py) const { return px >= x && px < x+width && py >= y && py < y+height; }
+};
+
+struct CalloutCaret { size_t offset; int row = 0; };
+
+int drawCalloutColumn(Canvas& canvas, std::initializer_list<std::string_view> lines,
+                      int width, int height, int bar, CalloutAnchor anchor, int maxWidth,
+                      std::optional<CalloutCaret> caret = std::nullopt, bool backdrop = true, int leftEdge = 12, CalloutRow* lastRow = nullptr);
+
+} // namespace bitgui

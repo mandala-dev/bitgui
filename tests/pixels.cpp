@@ -1,0 +1,87 @@
+#include "bitgui/overlay_text.hpp"
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_opengl.h>
+#include <algorithm>
+#include <cstdio>
+#include <vector>
+
+static void check(bool ok, const char* message) {
+    if (!ok) throw std::runtime_error(message);
+}
+
+int main(int argc, char** argv) try {
+    check(argc == 2 || argc == 3, "expected BDF path");
+    check(SDL_Init(SDL_INIT_VIDEO), SDL_GetError());
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, BITGUI_GL_TARGET / 10);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, BITGUI_GL_TARGET % 10);
+#if BITGUI_GL_TARGET == 33
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+#endif
+    SDL_Window* window = SDL_CreateWindow("BitGUI test", 64, 64, SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);
+    check(window != nullptr, SDL_GetError());
+    auto context = SDL_GL_CreateContext(window);
+    check(context != nullptr, SDL_GetError());
+    std::printf("GL %s, %s\n", glGetString(GL_VERSION), glGetString(GL_RENDERER));
+    {
+        bitgui::Canvas canvas(bitgui::BdfFont::load(argv[1]));
+        for (int scale : {1, 2}) {
+            int side = 32 * scale;
+            glViewport(0, 0, side, side);
+            glClearColor(0, 0, 0, 1);
+            glClear(GL_COLOR_BUFFER_BIT);
+            canvas.rect(2, 2, 3, 2, {1, 0, 0});
+            int end = bitgui::drawBdfLine(canvas, "g\xC3\xA9g", 2, 10, 8, {0, 1, 0});
+            check(end == 10, "UTF-8 fallback or right-edge clipping failed");
+            canvas.flush(32, 32);
+            std::vector<unsigned char> pixels(side * side * 4);
+            glReadPixels(0, 0, side, side, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+            for (int y = 0; y < side; ++y) {
+                for (int x = 0; x < side; ++x) {
+                    int px = x / scale, py = y / scale;
+                    bool red = px >= 2 && px < 5 && py >= 2 && py < 4;
+                    const char* rows[] = {"001", "011", "101", "011"};
+                    int col = (px - 2) % 4;
+                    bool green = px >= 2 && px < 10 && col < 3 && py >= 7 && py <= 10
+                                 && rows[py-7][col] == '1';
+                    auto p = &pixels[4*(y*side+x)];
+                    check(p[0] == 255*red && p[1] == 255*green && !p[2], "pixel mismatch");
+                }
+            }
+        }
+        check(glGetError() == GL_NO_ERROR, "GL error");
+    }
+    if (argc == 3) {
+        bitgui::Canvas canvas(bitgui::BdfFont::load(argv[2]));
+        constexpr int side = 64, baseline = 22;
+        glViewport(0, 0, side, side);
+        glClear(GL_COLOR_BUFFER_BIT);
+        bitgui::drawBdfLine(canvas, "gjA09", 4, side, baseline, {1, 1, 1});
+        canvas.flush(side, side);
+        std::vector<unsigned char> expected(side * side), pixels(side * side * 4);
+        int pen = 4;
+        for (char c : std::string("gjA09")) {
+            const auto& g = *canvas.font().find(c);
+            if (pen + std::max(g.advance, g.x + g.width) > side) break;
+            for (int row = 0; row < g.height; ++row) {
+                for (int col = 0; col < g.width; ++col) {
+                    unsigned bits = std::stoul(g.bitmap[row].substr(col / 4, 1), nullptr, 16);
+                    int x = pen + g.x + col, y = baseline + g.y + g.height - 1 - row;
+                    if ((bits & (8 >> (col % 4))) && x >= 0 && x < side && y >= 0 && y < side)
+                        expected[y * side + x] = 255;
+                }
+            }
+            pen += g.advance;
+        }
+        glReadPixels(0, 0, side, side, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+        for (size_t i = 0; i < expected.size(); ++i)
+            check(pixels[i*4] == expected[i], "source BDF pixel mismatch");
+        check(glGetError() == GL_NO_ERROR, "GL error comparing source BDF");
+    }
+    SDL_GL_DestroyContext(context);
+    SDL_DestroyWindow(window);
+    SDL_Quit();
+    return 0;
+} catch (const std::exception& e) {
+    std::fprintf(stderr, "%s\n", e.what());
+    return 1;
+}

@@ -1,0 +1,108 @@
+#include "bitgui/overlay_text.hpp"
+
+#include <SDL3/SDL.h>
+
+
+#include <algorithm>
+#include <vector>
+
+namespace bitgui {
+
+int drawBdfLine(Canvas& canvas, std::string_view text, int x, int right, int baseline, Color color) {
+    const auto& font = canvas.font();
+    const char* utf8 = text.data();
+    size_t remaining = text.size();
+    while (remaining) {
+        const auto* glyph = font.find(SDL_StepUTF8(&utf8, &remaining));
+        if (!glyph) continue;
+        if (x + std::max(glyph->advance, glyph->x + glyph->width) > right) break;
+        canvas.glyph(*glyph, x, baseline, color);
+        x += glyph->advance;
+    }
+    return x;
+}
+
+int drawCalloutColumn(Canvas& canvas, std::initializer_list<std::string_view> lines,
+                      int width, int height, int bar, CalloutAnchor anchor, int maxWidth,
+                      std::optional<CalloutCaret> caret, bool backdrop, int leftEdge, CalloutRow* lastRow) {
+    const auto& font = canvas.font();
+    if (lastRow) *lastRow = {};
+    constexpr int margin = 12, padding = 4, gap = 3;
+    const int lineHeight = font.ascent + font.descent;
+    const int textHeight = static_cast<int>(lines.size()) * (lineHeight + gap) - gap;
+    if (height - bar < 2 * margin + textHeight + 2 * padding || maxWidth <= 2 * padding)
+        return width - margin;
+
+    struct Placement { const BdfGlyph* glyph; int x, row; };
+    std::vector<Placement> placements;
+    int left = 0, right = 0, row = 0, caretX = 0;
+    for (auto line : lines) {
+        if (caret && row == caret->row) {
+            auto prefix = line.substr(0, caret->offset);
+            auto text = prefix.data();
+            auto remaining = prefix.size();
+            int widthBeforeCaret = 0;
+            while (remaining)
+                if (const auto* glyph = font.find(SDL_StepUTF8(&text, &remaining)))
+                    widthBeforeCaret += glyph->advance;
+            text = line.data();
+            remaining = prefix.size();
+            while (remaining && widthBeforeCaret > maxWidth - 2 * padding - 4)
+                if (const auto* glyph = font.find(SDL_StepUTF8(&text, &remaining)))
+                    widthBeforeCaret -= glyph->advance;
+            line.remove_prefix(prefix.size() - remaining);
+            caretX = widthBeforeCaret;
+        }
+        int advance = 0;
+        const char* text = line.data();
+        size_t remaining = line.size();
+        while (remaining) {
+            const auto* glyph = font.find(SDL_StepUTF8(&text, &remaining));
+            if (!glyph) continue;
+            const int nextLeft = std::min(left, advance + glyph->x);
+            const int nextRight = std::max(right, advance + std::max(glyph->advance, glyph->x + glyph->width));
+            if (nextRight - nextLeft + 2 * padding > maxWidth) break;
+            placements.push_back({glyph, advance, row});
+            left = nextLeft;
+            right = nextRight;
+            advance += glyph->advance;
+        }
+        ++row;
+    }
+    if (placements.empty() && !caret) return width - margin;
+    if (caret) right = std::max({right, caretX + 1, std::min(64, maxWidth - 2 * padding)});
+    const int panelWidth = right - left + 2 * padding;
+    const int panelX = anchor == CalloutAnchor::right ? width - margin - panelWidth :
+        anchor == CalloutAnchor::center ? (width - panelWidth) / 2 :
+        std::clamp(leftEdge, margin, std::max(margin, width - margin - panelWidth));
+    if (lastRow) *lastRow = {panelX,height-margin-padding-textHeight,panelWidth,lineHeight+gap};
+    const int origin = panelX + padding - left;
+    if (backdrop)
+        canvas.rect(panelX, height - margin - textHeight - 2 * padding, panelWidth,
+                    textHeight + 2 * padding, {.09f, .12f, .16f});
+    constexpr Color foreground{.82f, .94f, .98f};
+    for (const auto& placement : placements) {
+        const auto& glyph = *placement.glyph;
+        const int baseline = height - margin - padding - font.ascent - placement.row * (lineHeight + gap);
+        canvas.glyph(glyph, origin + placement.x, baseline, foreground);
+    }
+    if (caret) {
+        const int baselineTop = height - margin - padding - caret->row * (lineHeight + gap);
+        const int top = caret->row == 0 ? height - margin : baselineTop + gap;
+        const int bottom = caret->row == 0 ? height - margin - textHeight - 2 * padding :
+                                             baselineTop - lineHeight - padding;
+        const auto stroke = [&](int x, int y, int w, int h) {
+            canvas.rect(x, y, w, h, foreground);
+        };
+        stroke(panelX, bottom, panelWidth, 1);
+        stroke(panelX, top - 1, panelWidth, 1);
+        stroke(panelX, bottom, 1, top - bottom);
+        stroke(panelX + panelWidth - 1, bottom, 1, top - bottom);
+        stroke(std::min(origin + caretX, panelX + panelWidth - 2), baselineTop - lineHeight,
+               1, lineHeight);
+    }
+    return panelX;
+}
+
+
+} // namespace bitgui

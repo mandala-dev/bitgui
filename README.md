@@ -29,6 +29,8 @@ BitGUI draws into the current framebuffer and viewport. Use normal unpack settin
 
 The public headers under `bitgui/` provide numeric and choice menus, a searchable tree navigator, a scrolling text panel, an RGB/HSV palette picker, a console with history, UTF-8 editing keys, and a frame timeline. Widgets enqueue geometry on a Canvas. The host routes input, supplies application data, and flushes once after composing its UI. Enable source-alpha blending for translucent panels. A tree model supplies its items in parent-before-child order. The console takes a submit callback which returns output and a flag for incomplete input.
 
+The workspace navigator presents one directory at a time through the same tree widget. The host supplies its file filter and owns the workspace root. Enumeration uses C++17 filesystem paths. Both navigators support hit-testing rows in canvas coordinates after drawing.
+
 ## Verify
 
 Configure with BITGUI_TESTS=ON, build, and run CTest with a display and GL driver available. On Windows put SDL3.dll on PATH. The test compares framebuffer pixels to expected glyphs and rectangles at 1x and 2x. Run bitgui_pixels with tests/sample.bdf and an optional second BDF path to compare a text sample against that font's bitmap rows.

@@ -111,12 +111,26 @@ void TreeNavigator::branch(const TreeModel& scene, bool right) {
     }
 }
 
+bool TreeNavigator::overPrompt(int x, int y) const {
+    return visibleRows && x >= rowLeft && x < rowRight && y >= rowsTop && y < rowsTop + rowHeight;
+}
+
+bool TreeNavigator::pick(int x, int y) {
+    if (!rowHeight || x < rowLeft || x >= rowRight || y >= rowsTop) return false;
+    const int row = (rowsTop - 1 - y) / rowHeight;
+    if (row >= visibleRows || scroll + row >= static_cast<int>(rows.size())) return false;
+    cursor = scroll + row;
+    return true;
+}
+
 void TreeNavigator::draw(bitgui::Canvas& canvas, int width, int height, const TreeModel& scene,
-                          const std::function<bool(int)>& selected, Color accent) {
+                          const std::function<bool(int)>& selected, Color accent, std::string_view prompt,
+                          std::string_view help, std::string_view empty, bool caretVisible) {
     const auto& font = canvas.font();
     const int panelWidth = std::min(560, width - 32);
     const int line = font.ascent + font.descent + 4;
     const int shown = std::clamp((height - 48) / line - 2, 0, 12);
+    visibleRows = 0;
     if (panelWidth < 100 || shown == 0) return;
     const int visible = std::min(shown, std::max(1, static_cast<int>(rows.size())));
     const int panelHeight = (visible + 2) * line + 16;
@@ -124,6 +138,8 @@ void TreeNavigator::draw(bitgui::Canvas& canvas, int width, int height, const Tr
     scroll = std::clamp(scroll, 0, std::max(0, static_cast<int>(rows.size()) - visible));
     scroll = std::clamp(scroll, std::max(0, cursor - visible + 1), cursor);
 
+    rowLeft = x; rowRight = x + panelWidth; rowHeight = line; visibleRows = visible;
+    rowsTop = y + panelHeight - 8 - line;
     canvas.rect(x, y, panelWidth, panelHeight, {.055f, .085f, .11f, .80f});
     if (!rows.empty()) {
         const int activeY = y + panelHeight - 8 - (cursor - scroll + 2) * line;
@@ -137,14 +153,13 @@ void TreeNavigator::draw(bitgui::Canvas& canvas, int width, int height, const Tr
         return drawBdfLine(canvas, value, x, right, baseline, ink);
     };
     ink = {accent.b, accent.g, accent.r};
-    const auto prompt = "Find node: " + query;
-    const int caret = text(prompt, x + 12, firstBaseline);
-    if (caret < right) {
+    const int caret = text(std::string(prompt) + query, x + 12, firstBaseline);
+    if (caretVisible && caret < right) {
         canvas.rect(caret, firstBaseline - 1, 1, font.ascent + 1, ink);
     }
     if (rows.empty()) {
         ink = {.66f, .73f, .77f};
-        text(query.empty() ? "No nodes" : "No matching nodes", x + 12, firstBaseline - line);
+        text(query.empty() ? empty : "No matches", x + 12, firstBaseline - line);
     }
     for (int i = 0; i < visible && scroll + i < static_cast<int>(rows.size()); ++i) {
         const auto& row = rows[scroll + i];
@@ -166,7 +181,7 @@ void TreeNavigator::draw(bitgui::Canvas& canvas, int width, int height, const Tr
         text(object.name, nameX, baseline);
     }
     ink = {.62f, .74f, .79f};
-    text("Arrows browse   Space toggle   Enter select   Esc close", x + 12, y + 8 + font.descent);
+    text(help, x + 12, y + 8 + font.descent);
 }
 
 } // namespace bitgui

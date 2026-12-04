@@ -125,7 +125,7 @@ bool TreeNavigator::pick(int x, int y) {
 
 void TreeNavigator::draw(bitgui::Canvas& canvas, int width, int height, const TreeModel& scene,
                           const std::function<bool(int)>& selected, Color accent, std::string_view prompt,
-                          std::string_view help, std::string_view empty, bool caretVisible) {
+                          std::string_view help, std::string_view empty, bool caretVisible, TreeAnchor anchor) {
     const auto& font = canvas.font();
     const int panelWidth = std::min(560, width - 32);
     const int line = font.ascent + font.descent + 4;
@@ -134,7 +134,7 @@ void TreeNavigator::draw(bitgui::Canvas& canvas, int width, int height, const Tr
     if (panelWidth < 100 || shown == 0) return;
     const int visible = std::min(shown, std::max(1, static_cast<int>(rows.size())));
     const int panelHeight = (visible + 2) * line + 16;
-    const int x = (width - panelWidth) / 2, y = (height - panelHeight) / 2;
+    const int x = (width - panelWidth) / 2, y = anchor == TreeAnchor::top ? height - 16 - panelHeight : (height - panelHeight) / 2;
     scroll = std::clamp(scroll, 0, std::max(0, static_cast<int>(rows.size()) - visible));
     scroll = std::clamp(scroll, std::max(0, cursor - visible + 1), cursor);
 

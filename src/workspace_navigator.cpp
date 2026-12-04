@@ -41,8 +41,8 @@ void WorkspaceNavigator::draw(TreeNavigator& tree, Canvas& canvas, int width, in
     tree.draw(canvas, width, height, model(), [](int) { return false; }, accent,
               searching ? "Find file: " : location.u8string() + "  ",
               searching ? "Type to filter   Enter open   Esc browse" :
-                          "Enter open   W set root   Ctrl+F find   Esc close",
-              "No folders or supported files", searching);
+                          "Enter open   Backspace up   W set root   Ctrl+F find   Esc close",
+              "No folders or supported files", searching, TreeAnchor::top);
 }
 
 TreeModel WorkspaceNavigator::model() const {

@@ -14,6 +14,8 @@ struct TreeModel {
     std::function<TreeItem(size_t)> item; // Parents precede children.
 };
 
+enum class TreeAnchor { center, top };
+
 class TreeNavigator {
     struct Row {
         int node, depth;
@@ -42,7 +44,8 @@ public:
               const TreeModel& scene, const std::function<bool(int)>& selected, Color accent,
               std::string_view prompt = "Find node: ",
               std::string_view help = "Arrows browse   Space toggle   Enter select   Esc close",
-              std::string_view empty = "No nodes", bool caretVisible = true);
+              std::string_view empty = "No nodes", bool caretVisible = true,
+              TreeAnchor anchor = TreeAnchor::center);
 };
 
 } // namespace bitgui

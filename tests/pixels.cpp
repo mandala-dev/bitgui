@@ -1,6 +1,10 @@
 #include "bitgui/overlay_text.hpp"
 #include <SDL3/SDL.h>
+#if BITGUI_GL_TARGET == 30
+#include <GLES3/gl3.h>
+#else
 #include <SDL3/SDL_opengl.h>
+#endif
 #include <algorithm>
 #include <cstdio>
 #include <vector>
@@ -11,10 +15,15 @@ static void check(bool ok, const char* message) {
 
 int main(int argc, char** argv) try {
     check(argc == 2 || argc == 3, "expected BDF path");
+#if BITGUI_GL_TARGET == 30
+    SDL_SetHint(SDL_HINT_OPENGL_ES_DRIVER, "1");
+#endif
     check(SDL_Init(SDL_INIT_VIDEO), SDL_GetError());
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, BITGUI_GL_TARGET / 10);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, BITGUI_GL_TARGET % 10);
-#if BITGUI_GL_TARGET == 33
+#if BITGUI_GL_TARGET == 30
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
+#elif BITGUI_GL_TARGET == 33
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
 #endif
     SDL_Window* window = SDL_CreateWindow("BitGUI test", 64, 64, SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);

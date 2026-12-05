@@ -6,7 +6,10 @@
 
 namespace bitgui {
 namespace {
-#if BITGUI_GL_TARGET == 33
+#if BITGUI_GL_TARGET == 30
+constexpr char vertexHeader[] = "#version 300 es\n#define INPUT in\n#define OUTPUT out\n";
+constexpr char fragmentHeader[] = "#version 300 es\nprecision highp float;\nin vec2 uv; in vec4 tint; out vec4 pixel;\n#define SAMPLE texture\n#define PIXEL pixel\n";
+#elif BITGUI_GL_TARGET == 33
 constexpr char vertexHeader[] = "#version 330 core\n#define INPUT in\n#define OUTPUT out\n";
 constexpr char fragmentHeader[] = "#version 330 core\nin vec2 uv; in vec4 tint; out vec4 pixel;\n#define SAMPLE texture\n#define PIXEL pixel\n";
 #else
@@ -39,7 +42,7 @@ struct Canvas::Impl {
     BdfFont font;
     Shaders gl;
     GLuint program = 0, texture = 0, buffer = 0;
-#if BITGUI_GL_TARGET == 33
+#if BITGUI_GL_TARGET != 20
     PFNGLGENVERTEXARRAYSPROC genArrays = glProc<PFNGLGENVERTEXARRAYSPROC>("glGenVertexArrays");
     PFNGLBINDVERTEXARRAYPROC bindArray = glProc<PFNGLBINDVERTEXARRAYPROC>("glBindVertexArray");
     PFNGLDELETEVERTEXARRAYSPROC deleteArrays = glProc<PFNGLDELETEVERTEXARRAYSPROC>("glDeleteVertexArrays");
@@ -55,7 +58,7 @@ struct Canvas::Impl {
     ~Impl() {
         if (texture) glDeleteTextures(1, &texture);
         if (buffer) gl.deleteBuffers(1, &buffer);
-#if BITGUI_GL_TARGET == 33
+#if BITGUI_GL_TARGET != 20
         if (array) deleteArrays(1, &array);
 #endif
         if (program) gl.deleteProgram(program);
@@ -84,7 +87,7 @@ struct Canvas::Impl {
         }
         viewportLocation = gl.uniform(program, "viewport");
         gl.genBuffers(1, &buffer);
-#if BITGUI_GL_TARGET == 33
+#if BITGUI_GL_TARGET != 20
         genArrays(1, &array);
 #endif
         buildAtlas();
@@ -167,7 +170,7 @@ void Canvas::flush(int width, int height) {
         p.gl.setVec2(p.viewportLocation, float(width), float(height));
         p.activeTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, p.texture);
-#if BITGUI_GL_TARGET == 33
+#if BITGUI_GL_TARGET != 20
         p.bindArray(p.array);
         p.bindSampler(0, 0);
 #endif
@@ -180,7 +183,7 @@ void Canvas::flush(int width, int height) {
         glDrawArrays(GL_TRIANGLES, 0, static_cast<GLsizei>(p.vertices.size()));
         p.gl.disableAttribute(0);
         p.gl.disableAttribute(1);
-#if BITGUI_GL_TARGET == 33
+#if BITGUI_GL_TARGET != 20
         p.bindArray(0);
 #endif
         p.gl.bindBuffer(GL_ARRAY_BUFFER, 0);

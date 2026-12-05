@@ -9,7 +9,7 @@ Provide SDL3 through CMake or set SDL3_DIR to its package directory. The host ca
     add_subdirectory(bitgui)
     target_link_libraries(myapp PRIVATE bitgui::bitgui)
 
-Set the CMake cache variable BITGUI_GL_TARGET to 20 for desktop OpenGL 2.0 or 33 for desktop OpenGL 3.3 Core (default). Both builds expose the same API. The host creates the SDL window and a matching current GL context.
+Set the CMake cache variable BITGUI_GL_TARGET to 20 for desktop OpenGL 2.0, 30 for OpenGL ES 3.0, or 33 for desktop OpenGL 3.3 Core (default). All builds expose the same API. The host creates the SDL window and a matching current GL context.
 
     #include <bitgui/overlay_text.hpp>
 

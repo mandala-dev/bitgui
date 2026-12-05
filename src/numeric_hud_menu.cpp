@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <charconv>
 #include <cmath>
+#include <sstream>
 #include <utility>
 
 namespace bitgui {
@@ -54,9 +55,9 @@ bool NumericHudMenu::pick(int x, int y, const bitgui::BdfFont& font, int width, 
 bool NumericHudMenu::commit() {
     if (!draft) return true;
     float value;
-    const auto end = draft->data() + draft->size();
-    const auto result = std::from_chars(draft->data(), end, value, std::chars_format::fixed);
-    invalid = result.ec != std::errc{} || result.ptr != end || !std::isfinite(value) || value <= 0;
+    std::istringstream input(*draft);
+    input.imbue(std::locale::classic());
+    invalid = !(input >> std::noskipws >> value) || !input.eof() || !std::isfinite(value) || value <= 0;
     if (invalid) return false;
     *rows[active].value = value;
     draft.reset();

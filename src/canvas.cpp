@@ -154,11 +154,11 @@ void Canvas::rect(int x, int y, int w, int h, Color color) {
     impl->quad(x, y, w, h, u, v, u, v, color);
 }
 
-void Canvas::glyph(const BdfGlyph& g, int x, int baseline, Color color) {
+void Canvas::glyph(const BdfGlyph& g, int x, int baseline, Color color, int scale) {
     if (!g.width || !g.height) return;
     auto tile = impl->tiles.at(&g);
     float w = float(impl->atlasWidth), h = float(impl->atlasHeight);
-    impl->quad(x+g.x, baseline+g.y, g.width, g.height, tile.x/w, tile.y/h,
+    impl->quad(x+g.x*scale, baseline+g.y*scale, g.width*scale, g.height*scale, tile.x/w, tile.y/h,
                (tile.x+g.width)/w, (tile.y+g.height)/h, color);
 }
 

@@ -18,15 +18,18 @@ constexpr Button buttons[] = {
 };
 }
 
-NavigationToolbar::NavigationToolbar(int width, int height, float displayScale) {
-    size = std::min({static_cast<int>(std::lround(48 * std::max(1.f, displayScale))), width / 4, height / 3});
-    left = (width - 4 * size) / 2;
+NavigationToolbar::NavigationToolbar(int width, int height, float displayScale, Layout layout) : layout(layout) {
+    const int count = layout == Layout::selectOrbit ? 1 : 4;
+    size = std::min({static_cast<int>(std::lround(48 * std::max(1.f, displayScale))), width / count, height / 3});
+    left = (width - count * size) / 2;
     bottom = height - size - size / 8;
 }
 
-std::optional<NavigationTool> NavigationToolbar::pick(int x, int y) const {
-    if (size <= 0 || y < bottom || y >= bottom + size || x < left || x >= left + 4 * size)
+std::optional<NavigationTool> NavigationToolbar::pick(int x, int y, NavigationTool current) const {
+    if (size < 16 || y < bottom || y >= bottom + size || x < left || x >= left + (layout == Layout::selectOrbit ? size : 4 * size))
         return {};
+    if (layout == Layout::selectOrbit)
+        return current == NavigationTool::select ? NavigationTool::orbit : NavigationTool::select;
     return buttons[(x - left) / size].tool;
 }
 
@@ -35,6 +38,7 @@ void NavigationToolbar::draw(Canvas& canvas, NavigationTool selected, Color acce
     int x = left;
     for (const auto& button : buttons) {
         const bool active = button.tool == selected;
+        if (layout == Layout::selectOrbit && !active) continue;
         const Color ink = active ? accent : Color{.86f,.91f,.95f};
         canvas.rect(x, bottom, size - 1, size, active ? Color{.12f,.23f,.27f} : Color{.09f,.12f,.16f});
         if (active) canvas.rect(x, bottom, size - 1, std::max(2, size / 24), accent);

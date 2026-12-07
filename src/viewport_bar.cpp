@@ -4,6 +4,8 @@
 namespace bitgui {
 std::optional<ViewportBar::Button> ViewportBar::hit(int x, int y) const {
     if (x < 0 || x >= width || y < 0 || y >= size) return {};
+    if ((visible || interactive) && x >= width - size) return Button::gamepad;
+    if (interactive) return {};
     if (x < size) return Button::power;
     if (!visible) return {};
     if (x == size) return Button::background;
@@ -16,7 +18,32 @@ std::optional<ViewportBar::Button> ViewportBar::hit(int x, int y) const {
 
 void ViewportBar::draw(Canvas& c, bool select, Color accent, bool shift) const {
     if (!size) return;
-    c.rect(0,0,visible ? width : size,size,{.09f,.12f,.16f,.74f});
+    const Color plate{.09f,.12f,.16f,.74f};
+    c.rect(interactive ? width-size : 0, 0, visible && !interactive ? width : size, size, plate);
+    if (visible || interactive) {
+        // Two grips, a cutout D-pad and two separate face buttons.
+        constexpr const char* pad[] = {
+            "   #####   #####   ",
+            "  ###############  ",
+            "  ###.#######.###  ",
+            " ###...########### ",
+            " ####.#########.## ",
+            " ################# ",
+            " #####       ##### ",
+            "#####         #####",
+            "####           ####",
+            " ##             ## "
+        };
+        const int unit = std::max(1, size/22);
+        const int left = width-size+(size-19*unit)/2;
+        const int bottom = (size-10*unit)/2;
+        const Color ink = interactive ? accent : Color{.8f,.83f,.85f};
+        for (int row=0; row<10; ++row)
+            for (int col=0; col<19; ++col)
+                if (pad[row][col]=='#') c.rect(left+col*unit,bottom+(9-row)*unit,unit,unit,ink);
+        if (!interactive) c.rect(width-size,size/5,1,size*3/5,{.5f,.56f,.6f,.8f});
+    }
+    if (interactive) return;
     constexpr unsigned power[]{0x020,0x020,0x124,0x222,0x421,0x421,0x401,0x202,0x104,0x0f8,0};
     constexpr unsigned pointer[]{0x400,0x600,0x700,0x780,0x7c0,0x7e0,0x7f0,0x780,0x4c0,0x060,0x030};
     constexpr unsigned orbit[]{0,0x008,0x1fc,0x30e,0x603,0x431,0x603,0x386,0x1fc,0,0};
@@ -75,6 +102,7 @@ std::optional<ViewportBarInput::Action> ViewportBarInput::update(const SDL_Event
     press.reset();
     if (up && !released.used && hit == released.button) {
         if (hit == Button::power) return Action::toggleControls;
+        if (hit == Button::gamepad) return Action::toggleInteractive;
         if (hit == Button::focus) return Action::focus;
         if (hit == Button::shift && latched) shift = !shift;
     }

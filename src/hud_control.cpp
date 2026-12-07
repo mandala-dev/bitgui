@@ -1,0 +1,40 @@
+#include "bitgui/hud_control.hpp"
+#include <algorithm>
+#include <cmath>
+
+namespace bitgui {
+namespace {
+constexpr Color panel{.09f,.12f,.16f,.94f}, ink{.85f,.94f,.98f}, accent{.22f,.93f,1}, track{.35f,.4f,.46f};
+constexpr int padding = 8;
+}
+void HudControl::background(Canvas& c) const { c.rect(box.x,box.y,box.width,box.height,panel); }
+void HudControl::label(Canvas& c, std::string_view text, int center) const {
+    drawBdfLine(c,text,box.x+padding,box.x+box.width-padding,
+                center-(c.font().ascent-c.font().descent)/2,ink);
+}
+void HudControl::button(Canvas& c, std::string_view text) const {
+    background(c);
+    label(c,text,box.y+box.height/2);
+}
+void HudControl::toggle(Canvas& c, std::string_view text, bool on) const {
+    button(c,text);
+    const int x=box.x+box.width-28, y=box.y+box.height/2;
+    c.rect(x,y-4,20,8,on ? accent : track);
+    c.rect(x+(on ? 12 : 0),y-6,8,12,ink);
+}
+int HudControl::sliderIndex(int x, int count) const {
+    const int span=std::max(1,box.width-2*padding-1);
+    return int(std::lround(double(std::clamp(x-box.x-padding,0,span))*std::max(0,count-1)/span));
+}
+void HudControl::slider(Canvas& c, std::string_view text, int index, int count) const {
+    background(c);
+    label(c,text,box.y+box.height*2/3);
+    const int left=box.x+padding, span=std::max(1,box.width-2*padding-1), y=box.y+box.height/4;
+    c.rect(left,y,span+1,2,track);
+    for (int i=0;i<count;++i) {
+        const int x=left+int(std::lround(double(i)*span/std::max(1,count-1)));
+        c.rect(x-1,y-2,3,6,ink);
+        if (i==index) c.rect(x-3,y-4,7,10,accent);
+    }
+}
+}

@@ -1,4 +1,5 @@
 #include "bitgui/canvas.hpp"
+#include "bitgui/display_space.hpp"
 #include "gl.hpp"
 
 #include <cmath>
@@ -160,6 +161,11 @@ void Canvas::glyph(const BdfGlyph& g, int x, int baseline, Color color, int scal
     float w = float(impl->atlasWidth), h = float(impl->atlasHeight);
     impl->quad(x+g.x*scale, baseline+g.y*scale, g.width*scale, g.height*scale, tile.x/w, tile.y/h,
                (tile.x+g.width)/w, (tile.y+g.height)/h, color);
+}
+
+void Canvas::flush(const DisplaySpace& space) {
+    glViewport(0, 0, space.pixelWidth, space.pixelHeight);
+    flush(space.width, space.height);
 }
 
 void Canvas::flush(int width, int height) {

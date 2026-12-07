@@ -1,4 +1,6 @@
 #include "bitgui/overlay_text.hpp"
+#include "bitgui/display_space.hpp"
+#include "bitgui/hud_control.hpp"
 #include <SDL3/SDL.h>
 #if BITGUI_GL_TARGET == 30
 #include <GLES3/gl3.h>
@@ -35,13 +37,14 @@ int main(int argc, char** argv) try {
         bitgui::Canvas canvas(bitgui::BdfFont::load(argv[1]));
         for (int scale : {1, 2}) {
             int side = 32 * scale;
-            glViewport(0, 0, side, side);
+            bitgui::DisplaySpace space{side,side,side,side,32,32};
+            check(space.inputX(6*scale)==6 && space.inputY(3*scale)==28, "scaled pointer mismatch");
             glClearColor(0, 0, 0, 1);
             glClear(GL_COLOR_BUFFER_BIT);
             canvas.rect(2, 2, 3, 2, {1, 0, 0});
             int end = bitgui::drawBdfLine(canvas, "g\xC3\xA9g", 2, 10, 8, {0, 1, 0});
             check(end == 10, "UTF-8 fallback or right-edge clipping failed");
-            canvas.flush(32, 32);
+            canvas.flush(space);
             std::vector<unsigned char> pixels(side * side * 4);
             glReadPixels(0, 0, side, side, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
             for (int y = 0; y < side; ++y) {
@@ -58,6 +61,23 @@ int main(int argc, char** argv) try {
             }
         }
         check(glGetError() == GL_NO_ERROR, "GL error");
+    }
+    {
+        bitgui::HudControl slider({10,10,101,48});
+        check(slider.sliderIndex(-10,3)==0 && slider.sliderIndex(60,3)==1 &&
+              slider.sliderIndex(200,3)==2 && slider.sliderIndex(60,1)==0, "slider steps");
+        bitgui::HudControlPointer<int> pointer;
+        SDL_Event event{};
+        event.type=SDL_EVENT_MOUSE_BUTTON_DOWN;
+        event.button.button=SDL_BUTTON_LEFT;
+        event.button.which=1;
+        check(pointer.update(event,7).has_value(), "press control");
+        event.type=SDL_EVENT_MOUSE_BUTTON_UP;
+        event.button.which=2;
+        check(!pointer.update(event,7) && pointer.active(), "another pointer stole capture");
+        event.button.which=1;
+        auto released=pointer.update(event,std::nullopt);
+        check(released && !released->activate && !pointer.active(), "drag outside activated button");
     }
     if (argc == 3) {
         bitgui::Canvas canvas(bitgui::BdfFont::load(argv[2]));

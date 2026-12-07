@@ -34,3 +34,18 @@ The workspace navigator presents one directory at a time through the same tree w
 ## Verify
 
 Configure with BITGUI_TESTS=ON, build, and run CTest with a display and GL driver available. On Windows put SDL3.dll on PATH. The test compares framebuffer pixels to expected glyphs and rectangles at 1x and 2x. Run bitgui_pixels with tests/sample.bdf and an optional second BDF path to compare a text sample against that font's bitmap rows.
+
+## Display scaling and HUD controls
+
+Query `DisplaySpace::fromWindow(window)` when the window size or display scale
+changes. Lay out widgets using its logical `width` and `height`.
+Call `canvas.flush(space)` to draw into the native framebuffer. Use `inputX` and `inputY`
+to map SDL pointer positions into the same bottom-left coordinates. SDL's
+window pixel density supplies a fallback when display scale is unavailable.
+
+Construct a `HudControl` with its logical bounds. Use `button`, `toggle` or
+`slider` to draw it and `contains` to hit-test it. For a discrete slider,
+use `sliderIndex` during a pointer drag, including outside its bounds. The
+index maps to the application's ordered list of supported values.
+Use `HudControlPointer<Id>` to track the pressing pointer and activate buttons
+on release over the same control. Call `cancel()` when the window loses focus.

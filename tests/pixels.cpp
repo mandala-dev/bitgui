@@ -73,6 +73,14 @@ static void checkViewportBar() {
     tools.append(Button::discard);
     check(tools.hit(72, 24) == Button::keep && tools.hit(120, 24) == Button::discard,
           "recording actions should replace editor tools");
+    bitgui::ViewportBar narrow(256, 200, true, true, false, 8);
+    narrow.append(Button::save, true, false);
+    narrow.append(Button::window);
+    narrow.append(Button::more);
+    check(narrow.hit(144, 24) == Button::background && narrow.hit(176, 24) == Button::window &&
+          narrow.hit(208, 24) == Button::more, "compact settings controls must fit alongside Select");
+    const auto row = narrow.pullUpRow(Button::window, 124, 48, 1);
+    check(row.x == 132 && row.y == 96 && row.width == 124, "pull-up should stay anchored inside the window");
     bitgui::ViewportBar hidden(space.width, space.height, false);
     check(hidden.hit(16, 16) == bitgui::ViewportBar::Button::power && !hidden.hit(72, 16),
           "hidden bar should expose only power");

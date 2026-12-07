@@ -3,8 +3,8 @@
 #include "bitgui/overlay_text.hpp"
 
 namespace bitgui {
-ViewportBar::ViewportBar(int width, int available, bool visible, bool permanentSelect, bool interactive)
-    : width(width), size(height(available)), visible(visible), interactive(interactive), gamepad(visible || interactive) {
+ViewportBar::ViewportBar(int width, int available, bool visible, bool permanentSelect, bool interactive, int minimumSlots)
+    : width(width), size(height(available)), pitch(std::min(size, std::max(1, width / std::max(1, minimumSlots)))), visible(visible), interactive(interactive), gamepad(visible || interactive) {
     if (!interactive) {
         append(Button::power);
         if (visible) {
@@ -22,17 +22,26 @@ void ViewportBar::clearTools(bool showGamepad) {
 }
 
 int ViewportBar::availableSlots() const {
-    return size ? std::max(0, std::min(int(slots.size()), width / size - int(gamepad)) - count) : 0;
+    return pitch ? std::max(0, std::min(int(slots.size()), width / pitch - int(gamepad)) - count) : 0;
 }
 
 void ViewportBar::append(Button button, bool divider, bool enabled, bool active) {
     if (availableSlots()) slots[count++] = {button, divider, enabled, active};
 }
 
+CalloutRow ViewportBar::pullUpRow(Button anchor, int panelWidth, int rowHeight, int rowFromBottom) const {
+    for (int i = 0; i < count; ++i) {
+        if (slots[i].button != anchor) continue;
+        const int w = std::min(width, panelWidth);
+        return {std::min(i * pitch, width - w), size + rowHeight * rowFromBottom, w, rowHeight};
+    }
+    return {};
+}
+
 std::optional<ViewportBar::Button> ViewportBar::hit(int x, int y) const {
     if (x < 0 || x >= width || y < 0 || y >= size) return {};
-    if (gamepad && x >= width-size) return Button::gamepad;
-    const int slot = x / size;
+    if (gamepad && x >= width-pitch) return Button::gamepad;
+    const int slot = x / pitch;
     if (slot < count) return slots[slot].enabled ? slots[slot].button : Button::background;
     if (visible && (!interactive || count)) return Button::background;
     return {};
@@ -41,9 +50,9 @@ std::optional<ViewportBar::Button> ViewportBar::hit(int x, int y) const {
 void ViewportBar::draw(Canvas& c, bool select, Color accent, bool shift) const {
     if (!size) return;
     const Color plate{.09f,.12f,.16f,.74f}, idle{.8f,.83f,.85f}, line{.5f,.56f,.6f,.8f};
-    if (count) c.rect(0,0,visible ? width : size,size,plate);
+    if (count) c.rect(0,0,visible ? width : pitch,size,plate);
     if (gamepad) {
-        if (!count) c.rect(width-size,0,size,size,plate);
+        if (!count) c.rect(width-pitch,0,pitch,size,plate);
         constexpr const char* pad[] = {
             "   #####   #####   ",
             "  ###############  ",
@@ -56,14 +65,14 @@ void ViewportBar::draw(Canvas& c, bool select, Color accent, bool shift) const {
             "####           ####",
             " ##             ## "
         };
-        const int unit = std::max(1, size/22);
-        const int left = width-size+(size-19*unit)/2;
+        const int unit = std::max(1, pitch/22);
+        const int left = width-pitch+(pitch-19*unit)/2;
         const int bottom = (size-10*unit)/2;
         const Color ink = interactive ? accent : Color{.8f,.83f,.85f};
         for (int row=0; row<10; ++row)
             for (int col=0; col<19; ++col)
                 if (pad[row][col]=='#') c.rect(left+col*unit,bottom+(9-row)*unit,unit,unit,ink);
-        c.rect(width-size,size/5,1,size*3/5,line);
+        c.rect(width-pitch,size/5,1,size*3/5,line);
     }
     constexpr unsigned power[]{0x020,0x020,0x124,0x222,0x421,0x421,0x401,0x202,0x104,0x0f8,0};
     constexpr unsigned pointer[]{0x400,0x600,0x700,0x780,0x7c0,0x7e0,0x7f0,0x780,0x4c0,0x060,0x030};
@@ -71,27 +80,29 @@ void ViewportBar::draw(Canvas& c, bool select, Color accent, bool shift) const {
     constexpr unsigned shiftArrow[]{0x020,0x050,0x088,0x104,0x202,0x777,0x050,0x050,0x070,0,0};
     constexpr unsigned focus[]{0x707,0x401,0x401,0,0x020,0x070,0x020,0,0x401,0x401,0x707};
     auto icon = [&](int left,const unsigned* rows, Color color) {
-        const int unit=std::max(1,size/19), margin=(size-11*unit)/2;
+        const int unit=std::max(1,pitch/19), margin=(size-11*unit)/2;
         for (int row=0; row<11; ++row)
             for (int col=0; col<11; ++col)
                 if (rows[row] & (1u<<(10-col)))
-                    c.rect(left+margin+col*unit,margin+(10-row)*unit,unit,unit,color);
+                    c.rect(left+(pitch-11*unit)/2+col*unit,margin+(10-row)*unit,unit,unit,color);
     };
     constexpr unsigned move[]{0x020,0x070,0x0a8,0x020,0x222,0x7ff,0x222,0x020,0x0a8,0x070,0x020};
     constexpr unsigned rotate[]{0x0f8,0x104,0x202,0x402,0x407,0x402,0x400,0x201,0x102,0x07c,0};
     constexpr unsigned scale[]{0x01f,0x003,0x005,0x009,0x010,0x020,0x040,0x480,0x500,0x600,0x7c0};
     constexpr unsigned undo[]{0,0x080,0x100,0x3f8,0x704,0x382,0x102,0x082,0x004,0x038,0};
     constexpr unsigned redo[]{0,0x008,0x004,0x0fe,0x107,0x20e,0x204,0x208,0x100,0x0e0,0};
+    constexpr unsigned floppy[]{0x7fc,0x646,0x645,0x645,0x7fd,0x401,0x5f5,0x515,0x515,0x515,0x7ff};
+    constexpr unsigned windowFrame[]{0,0x7ff,0x607,0x7ff,0x401,0x401,0x401,0x401,0x401,0x7ff,0};
     constexpr unsigned more[]{0,0,0,0,0x666,0x666,0,0,0,0,0};
     constexpr unsigned accept[]{0,0,0x001,0x002,0x004,0x408,0x210,0x120,0x0c0,0,0};
     constexpr unsigned cancel[]{0,0x202,0x104,0x088,0x050,0x020,0x050,0x088,0x104,0x202,0};
     for (int i=0; i<count; ++i) {
         const auto& slot = slots[i];
-        const int left = i*size;
+        const int left = i*pitch;
         if (slot.divider) c.rect(left,size/5,1,size*3/5,line);
         const bool active = slot.active || (slot.button == Button::shift && shift);
         const Color ink = !slot.enabled ? Color{.39f,.42f,.45f} : active ? accent : idle;
-        if (active) c.rect(left,0,size,std::max(2,size/16),accent);
+        if (active) c.rect(left,0,pitch,std::max(2,size/16),accent);
         const unsigned* bitmap = nullptr;
         std::string_view text;
         switch (slot.button) {
@@ -104,6 +115,8 @@ void ViewportBar::draw(Canvas& c, bool select, Color accent, bool shift) const {
         case Button::scale: bitmap=scale; break;
         case Button::undo: bitmap=undo; break;
         case Button::redo: bitmap=redo; break;
+        case Button::save: bitmap=floppy; break;
+        case Button::window: bitmap=windowFrame; break;
         case Button::more: bitmap=more; break;
         case Button::accept: bitmap=accept; break;
         case Button::cancel: bitmap=cancel; break;
@@ -125,7 +138,7 @@ void ViewportBar::draw(Canvas& c, bool select, Color accent, bool shift) const {
             const auto& font=c.font();
             int advance=0;
             for (char ch : text) if (auto glyph=font.find(ch)) advance+=glyph->advance;
-            drawBdfLine(c,text,left+std::max(1,(size-advance)/2),left+size,
+            drawBdfLine(c,text,left+std::max(1,(pitch-advance)/2),left+pitch,
                         (size-font.ascent+font.descent)/2,ink);
         }
     }

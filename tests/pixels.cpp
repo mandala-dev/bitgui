@@ -19,7 +19,6 @@ static void check(bool ok, const char* message) {
 static void checkViewportBar() {
     using Action = bitgui::ViewportBarInput::Action;
     bitgui::DisplaySpace space{400, 200, 400, 200, 400, 200};
-    bitgui::ViewportBar bar(space.width, space.height, true);
     bitgui::ViewportBarInput input;
     Uint64 now = 0;
     auto touch = [&](SDL_EventType phase, SDL_FingerID id, float x, float y) {
@@ -31,6 +30,7 @@ static void checkViewportBar() {
         event.tfinger.x = x;
         event.tfinger.y = y;
         int px, py;
+        bitgui::ViewportBar bar(space.width, space.height, true, input.permanentSelect());
         return input.update(event, space, bar, px, py);
     };
     auto pressMode = [&] { touch(SDL_EVENT_FINGER_DOWN, 1, .18f, .9f); };
@@ -45,9 +45,16 @@ static void checkViewportBar() {
     pressMode(); liftMode();
     check(!input.selecting(), "preceding pick counted as first tap");
     pressMode(); liftMode();
-    check(input.selecting(), "double tap failed to latch");
+    check(input.permanentSelect(), "double tap failed to latch");
+    touch(SDL_EVENT_FINGER_DOWN, 1, .30f, .9f);
+    touch(SDL_EVENT_FINGER_UP, 1, .30f, .9f);
+    check(input.extending(), "Shift failed to latch in Select");
+    touch(SDL_EVENT_FINGER_DOWN, 1, .42f, .9f);
+    check(touch(SDL_EVENT_FINGER_UP, 1, .42f, .9f) == Action::focus, "focus in Select");
     pressMode(); liftMode(); pressMode(); liftMode();
-    check(!input.selecting(), "double tap failed to restore Orbit");
+    check(!input.selecting() && !input.extending(), "Orbit must release Shift");
+    touch(SDL_EVENT_FINGER_DOWN, 1, .30f, .9f);
+    check(touch(SDL_EVENT_FINGER_UP, 1, .30f, .9f) == Action::focus, "focus in Orbit");
     pressMode();
     check(touch(SDL_EVENT_FINGER_UP, 1, .5f, .5f) == Action::pick, "single-pointer drag failed");
     pressMode();

@@ -10,31 +10,34 @@ namespace bitgui {
 
 class ViewportBar {
 public:
-    enum class Button { power, mode, background };
+    enum class Button { power, mode, shift, focus, background };
     static int height(int available) { return std::clamp(available / 3, 0, 48); }
-    ViewportBar(int width, int available, bool visible)
-        : width(width), size(height(available)), visible(visible) {}
+    ViewportBar(int width, int available, bool visible, bool permanentSelect = false)
+        : width(width), size(height(available)), visible(visible), permanentSelect(permanentSelect) {}
     std::optional<Button> hit(int x, int y) const;
-    void draw(Canvas& canvas, bool select, Color accent) const;
+    void draw(Canvas& canvas, bool select, Color accent, bool shift = false) const;
 private:
     int width, size;
-    bool visible;
+    bool visible, permanentSelect;
 };
 
 // Captures the bar contact independently so a second pointer can still pick.
 class ViewportBarInput {
 public:
-    enum class Action { consumed, toggleControls, pick };
+    enum class Action { consumed, toggleControls, pick, focus };
     std::optional<Action> update(const SDL_Event& event, const DisplaySpace& space,
                                  const ViewportBar& bar, int& x, int& y);
-    bool selecting() const { return latched || (press && press->button == ViewportBar::Button::mode); }
-    void select(bool value) { latched = value; reset(); }
+    bool selecting() const { return latched || holdingMode(); }
+    bool holdingMode() const { return press && press->button == ViewportBar::Button::mode; }
+    bool permanentSelect() const { return latched; }
+    bool extending() const { return shift; }
+    void select(bool value) { latched = value; if (!value) shift = false; reset(); }
     void reset() { press.reset(); lastTap.reset(); }
 private:
     using Contact = std::pair<Uint64, Uint64>;
     struct Press { Contact owner; ViewportBar::Button button; Uint64 start; bool used = false; };
     std::optional<Press> press;
     std::optional<Uint64> lastTap;
-    bool latched = false;
+    bool latched = false, shift = false;
 };
 }

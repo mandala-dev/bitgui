@@ -1,0 +1,17 @@
+{
+  "version": 3,
+  "configurePresets": [{
+    "name": "gallery",
+    "generator": "Ninja",
+    "binaryDir": "${sourceDir}/build/gallery",
+    "cacheVariables": {
+      "CMAKE_CXX_COMPILER": "clang++",
+      "CMAKE_BUILD_TYPE": "Release",
+      "BITGUI_GL_TARGET": "30",
+      "BITGUI_DEMO": "ON",
+      "BITGUI_TESTS": "ON"
+    }
+  }],
+  "buildPresets": [{"name": "gallery", "configurePreset": "gallery"}],
+  "testPresets": [{"name": "gallery", "configurePreset": "gallery", "output": {"outputOnFailure": true}}]
+}

@@ -10,7 +10,7 @@ if(NOT TARGET SDL3::SDL3)
 endif()
 if(BITGUI_GL_TARGET STREQUAL "30")
   find_path(GLES3_INCLUDE_DIR GLES3/gl3.h REQUIRED)
-  find_library(GLES3_LIBRARY NAMES GLESv3 GLESv2 libGLESv2 REQUIRED)
+  find_library(GLES3_LIBRARY NAMES libGLESv2.dll.a GLESv3 GLESv2 libGLESv2 GLESv2_angle libGLESv2_angle REQUIRED)
   add_library(OpenGLES::GLES3 UNKNOWN IMPORTED GLOBAL)
   set_target_properties(OpenGLES::GLES3 PROPERTIES IMPORTED_LOCATION "${GLES3_LIBRARY}"
     INTERFACE_INCLUDE_DIRECTORIES "${GLES3_INCLUDE_DIR}")
@@ -33,4 +33,31 @@ if(BITGUI_TESTS)
   target_compile_definitions(bitgui_pixels PRIVATE BITGUI_GL_TARGET=${BITGUI_GL_TARGET})
   target_link_libraries(bitgui_pixels PRIVATE bitgui SDL3::SDL3 ${bitgui_graphics})
   add_test(NAME bitgui_pixels COMMAND bitgui_pixels "${CMAKE_CURRENT_SOURCE_DIR}/tests/sample.bdf")
+endif()
+
+option(BITGUI_DEMO "Build the SDL3 / OpenGL ES 3 widget gallery" OFF)
+if(BITGUI_DEMO)
+  if(NOT BITGUI_GL_TARGET STREQUAL "30")
+    message(FATAL_ERROR "The gallery requires BITGUI_GL_TARGET=30 (or use --preset gallery)")
+  endif()
+  add_executable(bitgui_gallery demo/gallery.cpp)
+  target_link_libraries(bitgui_gallery PRIVATE bitgui::bitgui OpenGLES::GLES3)
+  configure_file(demo/7x13B.bdf 7x13B.bdf COPYONLY)
+  add_custom_command(TARGET bitgui_gallery POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/demo/7x13B.bdf"
+            "$<TARGET_FILE_DIR:bitgui_gallery>/7x13B.bdf" VERBATIM)
+  if(APPLE)
+    # SDL opens EGL and GLES by filename. ANGLE distributions can rename both.
+    find_library(BITGUI_EGL_LIBRARY NAMES EGL EGL_angle libEGL_angle REQUIRED)
+    target_compile_definitions(bitgui_gallery PRIVATE
+      BITGUI_GALLERY_EGL_LIBRARY="${BITGUI_EGL_LIBRARY}"
+      BITGUI_GALLERY_GLES_LIBRARY="${GLES3_LIBRARY}")
+    if(BITGUI_TESTS)
+      set_tests_properties(bitgui_pixels PROPERTIES ENVIRONMENT
+        "SDL_EGL_LIBRARY=${BITGUI_EGL_LIBRARY};SDL_OPENGL_LIBRARY=${GLES3_LIBRARY}")
+    endif()
+  endif()
+  if(BITGUI_TESTS)
+    add_test(NAME bitgui_gallery_smoke COMMAND bitgui_gallery --smoke)
+  endif()
 endif()

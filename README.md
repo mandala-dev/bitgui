@@ -2,6 +2,61 @@
 
 BitGUI is an embeddable C++17 bitmap UI renderer extracted from ToyFix. It includes the BDF reader, UTF-8 line layout with fallback glyphs, callout panels with carets, and solid rectangles. A nearest-filtered glyph atlas batches text and rectangles together.
 
+## Try the widget gallery
+
+The standalone SDL3 / OpenGL ES 3 app is a small signal editor. Change the waveform, scrub the timeline, or edit the trace color and see the result on the scope. Click the tabs or use **F1–F7**. **Esc** returns to the scope.
+
+![Scope with two signal traces, navigation tools, gain slider, key track and transport](docs/screenshots/scope.png)
+
+| Page | Try it |
+| --- | --- |
+| Scope | Press **Space** to play. Drag the playhead, toggle the grid, move the gain slider, choose a wave shape, or rename the signal with the UTF-8 caret. The floppy (**S**) captures a session reference. The window icon opens reference visibility and compact toolbar toggles. |
+| Parameters | Type a positive cycle count or amplitude, press **Enter**, then return to the scope. |
+| Palette | Switch between HSV and RGB with **M**. Adjust channels, store or recall swatches, and apply a color to the signal. |
+| Tree | Type to filter the patch hierarchy. Use the arrow keys to navigate, then **Enter** to select a node. |
+| Files | Browse from the working directory. **Ctrl+F** filters entries. Selecting a file displays its name. |
+| Console | Enter `play`, `pause`, `grid`, or `frame`. **Up** recalls the previous command. |
+| Notes | Scroll the wrapped text with the wheel, arrow keys, or **Page Down**. |
+
+| Color picker and swatches | Searchable patch tree |
+| --- | --- |
+| ![HSV channel sliders and palette slots](docs/screenshots/palette.png) | ![Tree navigator with the oscillator selected](docs/screenshots/tree.png) |
+
+![Console showing a frame query and its result](docs/screenshots/console.png)
+
+### Build and run
+
+Use CMake 3.21 or newer, Ninja, Clang, SDL3 development files, and a GLES 3 implementation. The gallery preset selects the GLES backend and includes the framebuffer and gallery smoke tests. The demo font is bundled beside the executable.
+
+**Linux** needs the SDL3 CMake package, GLES development headers and library, and an EGL driver. If SDL3 is installed in a private prefix, add `-DCMAKE_PREFIX_PATH=/path/to/prefix` to the configure command.
+
+**Windows** can use the MSYS2 **CLANG64** shell. Install the matching packages and run the build from that shell so SDL3 and ANGLE DLLs are on the search path.
+
+```sh
+pacman -S --needed mingw-w64-clang-x86_64-{clang,cmake,ninja,sdl3,angleproject}
+```
+
+**macOS** uses SDL3 with Cocoa EGL support and shared ANGLE libraries with the Metal backend. For Apple Silicon, install SDL3, CMake and Ninja with Homebrew, then use a bootstrapped vcpkg checkout to install ANGLE. Use the following configure command in place of the first command below.
+
+```sh
+brew install sdl3 cmake ninja
+"$VCPKG_ROOT/vcpkg" install 'angle[metal]:arm64-osx-dynamic'
+cmake --preset gallery -DCMAKE_PREFIX_PATH="$VCPKG_ROOT/installed/arm64-osx-dynamic;$(brew --prefix sdl3)"
+```
+
+On Intel Macs, substitute `x64-osx-dynamic` in both commands.
+
+Build, run the tests in a graphical session, and launch the app from the repository root.
+
+```sh
+cmake --preset gallery
+cmake --build --preset gallery
+ctest --preset gallery
+./build/gallery/bitgui_gallery
+```
+
+The Windows executable is `build/gallery/bitgui_gallery.exe`. The app uses the public BitGUI headers and owns its window, GL context and event loop. [Browse the demo source](demo/gallery.cpp).
+
 ## Embed
 
 Provide SDL3 through CMake or set SDL3_DIR to its package directory. The host can add this repository as a submodule and use:

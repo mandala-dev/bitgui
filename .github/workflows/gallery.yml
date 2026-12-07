@@ -1,0 +1,56 @@
+name: Widget gallery
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+
+jobs:
+  gallery:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022, macos-15]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - if: runner.os == 'Linux'
+        uses: actions/checkout@v4
+        with:
+          repository: libsdl-org/SDL
+          ref: f00dc919ca35b9756316e86c4777392de442f9b2
+          path: build/SDL
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libegl-dev libgles-dev libgl1-mesa-dri xvfb xauth libx11-dev libxext-dev libxrandr-dev
+          cmake -S build/SDL -B build/sdl-build -G Ninja -DCMAKE_C_COMPILER=clang -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/sdl" -DSDL_TEST_LIBRARY=OFF
+          cmake --build build/sdl-build --parallel 3
+          cmake --install build/sdl-build
+          cmake --preset gallery -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/sdl"
+          cmake --build --preset gallery
+          xvfb-run -a ctest --preset gallery
+      - if: runner.os == 'Windows'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: CLANG64
+          update: true
+          install: >-
+            mingw-w64-clang-x86_64-clang mingw-w64-clang-x86_64-cmake mingw-w64-clang-x86_64-ninja
+            mingw-w64-clang-x86_64-sdl3 mingw-w64-clang-x86_64-angleproject
+      - if: runner.os == 'Windows'
+        shell: msys2 {0}
+        run: |
+          cmake --preset gallery
+          cmake --build --preset gallery
+          ctest --preset gallery
+      - if: runner.os == 'macOS'
+        run: |
+          brew install sdl3
+          git init -q "$RUNNER_TEMP/vcpkg"
+          git -C "$RUNNER_TEMP/vcpkg" fetch -q --depth 1 https://github.com/microsoft/vcpkg d0701455df68ca4c2ca6267a43eec1513a4dc96f
+          git -C "$RUNNER_TEMP/vcpkg" checkout -q FETCH_HEAD
+          case "$(uname -m)" in arm64) triplet=arm64-osx-dynamic ;; x86_64) triplet=x64-osx-dynamic ;; *) exit 1 ;; esac
+          "$RUNNER_TEMP/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
+          "$RUNNER_TEMP/vcpkg/vcpkg" install "angle[metal]:$triplet"
+          cmake --preset gallery -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/vcpkg/installed/$triplet;$(brew --prefix sdl3)"
+          cmake --build --preset gallery
+          ctest --preset gallery

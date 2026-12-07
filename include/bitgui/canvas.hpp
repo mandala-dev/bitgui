@@ -12,6 +12,7 @@ public:
     explicit Canvas(BdfFont font);
     ~Canvas();
     const BdfFont& font() const;
+    void setVerticalOrigin(int y);
     void rect(int x, int y, int width, int height, Color color);
     void glyph(const BdfGlyph& glyph, int x, int baseline, Color color, int scale = 1);
     void flush(const DisplaySpace& space);

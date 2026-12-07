@@ -1,6 +1,7 @@
 #include "bitgui/overlay_text.hpp"
 #include "bitgui/display_space.hpp"
 #include "bitgui/hud_control.hpp"
+#include "bitgui/viewport_bar.hpp"
 #include <SDL3/SDL.h>
 #if BITGUI_GL_TARGET == 30
 #include <GLES3/gl3.h>
@@ -15,7 +16,50 @@ static void check(bool ok, const char* message) {
     if (!ok) throw std::runtime_error(message);
 }
 
+static void checkViewportBar() {
+    using Action = bitgui::ViewportBarInput::Action;
+    bitgui::DisplaySpace space{400, 200, 400, 200, 400, 200};
+    bitgui::ViewportBar bar(space.width, space.height, true);
+    bitgui::ViewportBarInput input;
+    Uint64 now = 0;
+    auto touch = [&](SDL_EventType phase, SDL_FingerID id, float x, float y) {
+        SDL_Event event{};
+        event.type = phase;
+        event.tfinger.timestamp = now += 60 * SDL_NS_PER_MS;
+        event.tfinger.touchID = 1;
+        event.tfinger.fingerID = id;
+        event.tfinger.x = x;
+        event.tfinger.y = y;
+        int px, py;
+        return input.update(event, space, bar, px, py);
+    };
+    auto pressMode = [&] { touch(SDL_EVENT_FINGER_DOWN, 1, .18f, .9f); };
+    auto liftMode = [&] { touch(SDL_EVENT_FINGER_UP, 1, .18f, .9f); };
+    check(!input.selecting(), "expected Orbit at startup");
+    pressMode();
+    check(input.selecting(), "holding mode should select");
+    check(!touch(SDL_EVENT_FINGER_DOWN, 2, .5f, .5f), "bar captured the picking finger");
+    check(!touch(SDL_EVENT_FINGER_UP, 2, .5f, .5f), "bar consumed the viewport pick");
+    liftMode();
+    check(!input.selecting(), "temporary selection stuck");
+    pressMode(); liftMode();
+    check(!input.selecting(), "preceding pick counted as first tap");
+    pressMode(); liftMode();
+    check(input.selecting(), "double tap failed to latch");
+    pressMode(); liftMode(); pressMode(); liftMode();
+    check(!input.selecting(), "double tap failed to restore Orbit");
+    pressMode();
+    check(touch(SDL_EVENT_FINGER_UP, 1, .5f, .5f) == Action::pick, "single-pointer drag failed");
+    pressMode();
+    touch(SDL_EVENT_FINGER_CANCELED, 1, .5f, .5f);
+    check(!input.selecting(), "canceled press stayed active");
+    bitgui::ViewportBar hidden(space.width, space.height, false);
+    check(hidden.hit(16, 16) == bitgui::ViewportBar::Button::power && !hidden.hit(72, 16),
+          "hidden bar should expose only power");
+}
+
 int main(int argc, char** argv) try {
+    checkViewportBar();
     check(argc == 2 || argc == 3, "expected BDF path");
 #if BITGUI_GL_TARGET == 30
     SDL_SetHint(SDL_HINT_OPENGL_ES_DRIVER, "1");

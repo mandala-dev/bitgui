@@ -55,6 +55,7 @@ struct Canvas::Impl {
     int atlasWidth = 0, atlasHeight = 0;
     std::unordered_map<const BdfGlyph*, Tile> tiles;
     std::vector<Vertex> vertices;
+    int originY = 0;
 
     ~Impl() {
         if (texture) glDeleteTextures(1, &texture);
@@ -137,6 +138,7 @@ struct Canvas::Impl {
     }
 
     void quad(int x, int y, int w, int h, float u, float v, float u2, float v2, Color color) {
+        y += originY;
         const Vertex a{float(x), float(y), u, v, color};
         const Vertex b{float(x+w), float(y), u2, v, color};
         const Vertex c{float(x+w), float(y+h), u2, v2, color};
@@ -148,6 +150,8 @@ struct Canvas::Impl {
 Canvas::Canvas(BdfFont font) : impl(std::make_unique<Impl>(std::move(font))) { impl->init(); }
 Canvas::~Canvas() = default;
 const BdfFont& Canvas::font() const { return impl->font; }
+
+void Canvas::setVerticalOrigin(int y) { impl->originY = y; }
 
 void Canvas::rect(int x, int y, int w, int h, Color color) {
     if (w <= 0 || h <= 0) return;

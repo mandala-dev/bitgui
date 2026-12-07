@@ -20,7 +20,7 @@ else()
   set(bitgui_graphics OpenGL::GL)
 endif()
 add_library(bitgui STATIC src/canvas.cpp src/overlay_text.cpp src/display_space.cpp src/hud_control.cpp
-  src/navigation_toolbar.cpp src/numeric_hud_menu.cpp src/text_panel.cpp src/color_picker.cpp src/console.cpp src/tree_navigator.cpp src/workspace_navigator.cpp src/timeline.cpp)
+  src/viewport_bar.cpp src/navigation_toolbar.cpp src/numeric_hud_menu.cpp src/text_panel.cpp src/color_picker.cpp src/console.cpp src/tree_navigator.cpp src/workspace_navigator.cpp src/timeline.cpp)
 add_library(bitgui::bitgui ALIAS bitgui)
 target_include_directories(bitgui PUBLIC include)
 target_compile_features(bitgui PUBLIC cxx_std_17)

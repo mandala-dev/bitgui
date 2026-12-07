@@ -1,27 +1,49 @@
 #include "bitgui/viewport_bar.hpp"
 #include <SDL3/SDL_timer.h>
+#include "bitgui/overlay_text.hpp"
 
 namespace bitgui {
+ViewportBar::ViewportBar(int width, int available, bool visible, bool permanentSelect, bool interactive)
+    : width(width), size(height(available)), visible(visible), interactive(interactive), gamepad(visible || interactive) {
+    if (!interactive) {
+        append(Button::power);
+        if (visible) {
+            append(Button::mode, true);
+            if (permanentSelect) append(Button::shift);
+            append(Button::focus);
+        }
+    }
+}
+
+void ViewportBar::clearTools(bool showGamepad) {
+    count = 0;
+    gamepad = visible && showGamepad;
+    append(Button::power);
+}
+
+int ViewportBar::availableSlots() const {
+    return size ? std::max(0, std::min(int(slots.size()), width / size - int(gamepad)) - count) : 0;
+}
+
+void ViewportBar::append(Button button, bool divider, bool enabled, bool active) {
+    if (availableSlots()) slots[count++] = {button, divider, enabled, active};
+}
+
 std::optional<ViewportBar::Button> ViewportBar::hit(int x, int y) const {
     if (x < 0 || x >= width || y < 0 || y >= size) return {};
-    if ((visible || interactive) && x >= width - size) return Button::gamepad;
-    if (interactive) return {};
-    if (x < size) return Button::power;
-    if (!visible) return {};
-    if (x == size) return Button::background;
-    const int slot = (x - size - 1) / size;
-    if (slot == 0) return Button::mode;
-    if (permanentSelect && slot == 1) return Button::shift;
-    if (slot == (permanentSelect ? 2 : 1)) return Button::focus;
-    return Button::background;
+    if (gamepad && x >= width-size) return Button::gamepad;
+    const int slot = x / size;
+    if (slot < count) return slots[slot].enabled ? slots[slot].button : Button::background;
+    if (visible && (!interactive || count)) return Button::background;
+    return {};
 }
 
 void ViewportBar::draw(Canvas& c, bool select, Color accent, bool shift) const {
     if (!size) return;
-    const Color plate{.09f,.12f,.16f,.74f};
-    c.rect(interactive ? width-size : 0, 0, visible && !interactive ? width : size, size, plate);
-    if (visible || interactive) {
-        // Two grips, a cutout D-pad and two separate face buttons.
+    const Color plate{.09f,.12f,.16f,.74f}, idle{.8f,.83f,.85f}, line{.5f,.56f,.6f,.8f};
+    if (count) c.rect(0,0,visible ? width : size,size,plate);
+    if (gamepad) {
+        if (!count) c.rect(width-size,0,size,size,plate);
         constexpr const char* pad[] = {
             "   #####   #####   ",
             "  ###############  ",
@@ -41,9 +63,8 @@ void ViewportBar::draw(Canvas& c, bool select, Color accent, bool shift) const {
         for (int row=0; row<10; ++row)
             for (int col=0; col<19; ++col)
                 if (pad[row][col]=='#') c.rect(left+col*unit,bottom+(9-row)*unit,unit,unit,ink);
-        if (!interactive) c.rect(width-size,size/5,1,size*3/5,{.5f,.56f,.6f,.8f});
+        c.rect(width-size,size/5,1,size*3/5,line);
     }
-    if (interactive) return;
     constexpr unsigned power[]{0x020,0x020,0x124,0x222,0x421,0x421,0x401,0x202,0x104,0x0f8,0};
     constexpr unsigned pointer[]{0x400,0x600,0x700,0x780,0x7c0,0x7e0,0x7f0,0x780,0x4c0,0x060,0x030};
     constexpr unsigned orbit[]{0,0x008,0x1fc,0x30e,0x603,0x431,0x603,0x386,0x1fc,0,0};
@@ -56,17 +77,57 @@ void ViewportBar::draw(Canvas& c, bool select, Color accent, bool shift) const {
                 if (rows[row] & (1u<<(10-col)))
                     c.rect(left+margin+col*unit,margin+(10-row)*unit,unit,unit,color);
     };
-    icon(0,power,visible ? accent : Color{.8f,.83f,.85f});
-    if (visible) {
-        c.rect(size,size/5,1,size*3/5,{.5f,.56f,.6f,.8f});
-        icon(size+1,select ? pointer : orbit,accent);
-        const Color idle{.8f,.83f,.85f};
-        if (permanentSelect) {
-            const int left = 2 * size + 1;
-            if (shift) c.rect(left, 0, size, std::max(2, size/16), accent);
-            icon(left, shiftArrow, shift ? accent : idle);
+    constexpr unsigned move[]{0x020,0x070,0x0a8,0x020,0x222,0x7ff,0x222,0x020,0x0a8,0x070,0x020};
+    constexpr unsigned rotate[]{0x0f8,0x104,0x202,0x402,0x407,0x402,0x400,0x201,0x102,0x07c,0};
+    constexpr unsigned scale[]{0x01f,0x003,0x005,0x009,0x010,0x020,0x040,0x480,0x500,0x600,0x7c0};
+    constexpr unsigned undo[]{0,0x080,0x100,0x3f8,0x704,0x382,0x102,0x082,0x004,0x038,0};
+    constexpr unsigned redo[]{0,0x008,0x004,0x0fe,0x107,0x20e,0x204,0x208,0x100,0x0e0,0};
+    constexpr unsigned more[]{0,0,0,0,0x666,0x666,0,0,0,0,0};
+    constexpr unsigned accept[]{0,0,0x001,0x002,0x004,0x408,0x210,0x120,0x0c0,0,0};
+    constexpr unsigned cancel[]{0,0x202,0x104,0x088,0x050,0x020,0x050,0x088,0x104,0x202,0};
+    for (int i=0; i<count; ++i) {
+        const auto& slot = slots[i];
+        const int left = i*size;
+        if (slot.divider) c.rect(left,size/5,1,size*3/5,line);
+        const bool active = slot.active || (slot.button == Button::shift && shift);
+        const Color ink = !slot.enabled ? Color{.39f,.42f,.45f} : active ? accent : idle;
+        if (active) c.rect(left,0,size,std::max(2,size/16),accent);
+        const unsigned* bitmap = nullptr;
+        std::string_view text;
+        switch (slot.button) {
+        case Button::power: icon(left,power,visible ? accent : idle); continue;
+        case Button::mode: icon(left,select ? pointer : orbit,accent); continue;
+        case Button::shift: bitmap=shiftArrow; break;
+        case Button::focus: bitmap=focus; break;
+        case Button::move: bitmap=move; break;
+        case Button::rotate: bitmap=rotate; break;
+        case Button::scale: bitmap=scale; break;
+        case Button::undo: bitmap=undo; break;
+        case Button::redo: bitmap=redo; break;
+        case Button::more: bitmap=more; break;
+        case Button::accept: bitmap=accept; break;
+        case Button::cancel: bitmap=cancel; break;
+        case Button::transform: text="M/R/S"; break;
+        case Button::axisX: text="X"; break;
+        case Button::axisY: text="Y"; break;
+        case Button::axisZ: text="Z"; break;
+        case Button::keyPose: text="Key"; break;
+        case Button::pause: text="Pause"; break;
+        case Button::resume: text="Resume"; break;
+        case Button::step: text="Step"; break;
+        case Button::restart: text="Restart"; break;
+        case Button::keep: text="Keep"; break;
+        case Button::discard: text="Discard"; break;
+        default: break;
         }
-        icon((permanentSelect ? 3 : 2) * size + 1, focus, idle);
+        if (bitmap) icon(left,bitmap,ink);
+        else {
+            const auto& font=c.font();
+            int advance=0;
+            for (char ch : text) if (auto glyph=font.find(ch)) advance+=glyph->advance;
+            drawBdfLine(c,text,left+std::max(1,(size-advance)/2),left+size,
+                        (size-font.ascent+font.descent)/2,ink);
+        }
     }
 }
 
@@ -105,6 +166,7 @@ std::optional<ViewportBarInput::Action> ViewportBarInput::update(const SDL_Event
         if (hit == Button::gamepad) return Action::toggleInteractive;
         if (hit == Button::focus) return Action::focus;
         if (hit == Button::shift && latched) shift = !shift;
+        if (hit && *hit > Button::background) return Action::command;
     }
     if (up && released.button == Button::mode && !released.used) {
         constexpr Uint64 interval = 500 * SDL_NS_PER_MS;

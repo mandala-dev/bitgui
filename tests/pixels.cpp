@@ -60,6 +60,19 @@ static void checkViewportBar() {
     pressMode();
     touch(SDL_EVENT_FINGER_CANCELED, 1, .5f, .5f);
     check(!input.selecting(), "canceled press stayed active");
+    using Button = bitgui::ViewportBar::Button;
+    bitgui::ViewportBar tools(5 * 48, 200, true);
+    check(tools.availableSlots() == 1, "right gamepad needs its own slot");
+    tools.append(Button::undo, true, false);
+    tools.append(Button::redo);
+    check(tools.contains(Button::undo) && !tools.contains(Button::redo), "toolbar overflow");
+    check(tools.hit(168, 24) == Button::background, "disabled control must consume without acting");
+    check(tools.hit(216, 24) == Button::gamepad, "overflow covered gamepad");
+    tools.clearTools(false);
+    tools.append(Button::keep, true);
+    tools.append(Button::discard);
+    check(tools.hit(72, 24) == Button::keep && tools.hit(120, 24) == Button::discard,
+          "recording actions should replace editor tools");
     bitgui::ViewportBar hidden(space.width, space.height, false);
     check(hidden.hit(16, 16) == bitgui::ViewportBar::Button::power && !hidden.hit(72, 16),
           "hidden bar should expose only power");

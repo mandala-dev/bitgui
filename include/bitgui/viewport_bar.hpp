@@ -1,6 +1,7 @@
 #pragma once
 #include "canvas.hpp"
 #include <algorithm>
+#include <array>
 #include <optional>
 #include <utility>
 #include <SDL3/SDL_events.h>
@@ -10,21 +11,30 @@ namespace bitgui {
 
 class ViewportBar {
 public:
-    enum class Button { power, mode, shift, focus, gamepad, background };
+    enum class Button { power, mode, shift, focus, gamepad, background, move, rotate, scale, transform, undo, redo, more, axisX, axisY, axisZ, accept, cancel, keyPose, pause, resume, step, restart, keep, discard };
     static int height(int available) { return std::clamp(available / 3, 0, 48); }
-    ViewportBar(int width, int available, bool visible, bool permanentSelect = false, bool interactive = false)
-        : width(width), size(height(available)), visible(visible), permanentSelect(permanentSelect), interactive(interactive) {}
+    ViewportBar(int width, int available, bool visible, bool permanentSelect = false, bool interactive = false);
+    // Custom layouts keep Power on the left. The optional gamepad stays on the right.
+    void clearTools(bool showGamepad);
+    int availableSlots() const;
+    bool contains(Button button) const {
+        return std::any_of(slots.begin(), slots.begin()+count, [button](const Slot& s){ return s.button==button; });
+    }
+    void append(Button button, bool divider = false, bool enabled = true, bool active = false);
     std::optional<Button> hit(int x, int y) const;
     void draw(Canvas& canvas, bool select, Color accent, bool shift = false) const;
 private:
     int width, size;
-    bool visible, permanentSelect, interactive;
+    struct Slot { Button button; bool divider, enabled, active; };
+    std::array<Slot, 20> slots{};
+    int count = 0;
+    bool visible, interactive, gamepad;
 };
 
 // Captures the bar contact independently so a second pointer can still pick.
 class ViewportBarInput {
 public:
-    enum class Action { consumed, toggleControls, pick, focus, toggleInteractive };
+    enum class Action { consumed, toggleControls, pick, focus, toggleInteractive, command };
     std::optional<Action> update(const SDL_Event& event, const DisplaySpace& space,
                                  const ViewportBar& bar, int& x, int& y);
     bool selecting() const { return latched || holdingMode(); }

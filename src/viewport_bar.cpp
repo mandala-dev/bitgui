@@ -93,6 +93,9 @@ void ViewportBar::draw(Canvas& c, bool select, Color accent, bool shift) const {
     constexpr unsigned redo[]{0,0x008,0x004,0x0fe,0x107,0x20e,0x204,0x208,0x100,0x0e0,0};
     constexpr unsigned floppy[]{0x7fc,0x646,0x645,0x645,0x7fd,0x401,0x5f5,0x515,0x515,0x515,0x7ff};
     constexpr unsigned windowFrame[]{0,0x7ff,0x607,0x7ff,0x401,0x401,0x401,0x401,0x401,0x7ff,0};
+    constexpr unsigned cameraGlyph[]{0,0,0x7f0,0x418,0x41b,0x41f,0x41b,0x418,0x7f0,0,0};
+    constexpr unsigned previous[]{0,0x010,0x020,0x040,0x080,0x100,0x080,0x040,0x020,0x010,0};
+    constexpr unsigned next[]{0,0x040,0x020,0x010,0x008,0x004,0x008,0x010,0x020,0x040,0};
     constexpr unsigned more[]{0,0,0,0,0x666,0x666,0,0,0,0,0};
     constexpr unsigned accept[]{0,0,0x001,0x002,0x004,0x408,0x210,0x120,0x0c0,0,0};
     constexpr unsigned cancel[]{0,0x202,0x104,0x088,0x050,0x020,0x050,0x088,0x104,0x202,0};
@@ -117,6 +120,10 @@ void ViewportBar::draw(Canvas& c, bool select, Color accent, bool shift) const {
         case Button::redo: bitmap=redo; break;
         case Button::save: bitmap=floppy; break;
         case Button::window: bitmap=windowFrame; break;
+        case Button::previousCamera: bitmap=previous; break;
+        case Button::cameraLabel: bitmap=cameraGlyph; break;
+        case Button::nextCamera: bitmap=next; break;
+        case Button::bake: text="Bake"; break;
         case Button::more: bitmap=more; break;
         case Button::accept: bitmap=accept; break;
         case Button::cancel: bitmap=cancel; break;

@@ -125,6 +125,8 @@ void ViewportBar::draw(Canvas& c, bool select, Color accent, bool shift, bool la
     constexpr unsigned next[]{0,0x040,0x020,0x010,0x008,0x004,0x008,0x010,0x020,0x040,0};
     constexpr unsigned vertices[]{0x700,0x500,0x700,0x080,0x040,0x020,0x010,0x008,0x007,0x005,0x007};
     constexpr unsigned trash[]{0x070,0x1fc,0x3fe,0x104,0x154,0x154,0x154,0x154,0x104,0x0f8,0};
+    constexpr unsigned keyGlyph[]{0x000,0x380,0x6c0,0x440,0x6ff,0x3ff,0x00b,0x00b,0x000,0x000,0x000};
+    constexpr unsigned oven[]{0x088,0x110,0x088,0x000,0x7ff,0x409,0x7ff,0x401,0x4f9,0x401,0x7ff};
     constexpr unsigned more[]{0,0,0,0,0x666,0x666,0,0,0,0,0};
     constexpr unsigned accept[]{0,0,0x001,0x002,0x004,0x408,0x210,0x120,0x0c0,0,0};
     constexpr unsigned cancel[]{0,0x202,0x104,0x088,0x050,0x020,0x050,0x088,0x104,0x202,0};
@@ -154,7 +156,7 @@ void ViewportBar::draw(Canvas& c, bool select, Color accent, bool shift, bool la
         case Button::nextCamera: bitmap=next; break;
         case Button::vertexEdit: bitmap=vertices; break;
         case Button::deleteObject: bitmap=trash; break;
-        case Button::bake: text="Bake"; break;
+        case Button::bake: bitmap=oven; break;
         case Button::more: bitmap=more; break;
         case Button::accept: bitmap=accept; break;
         case Button::cancel: bitmap=cancel; break;
@@ -162,7 +164,7 @@ void ViewportBar::draw(Canvas& c, bool select, Color accent, bool shift, bool la
         case Button::axisX: text="X"; break;
         case Button::axisY: text="Y"; break;
         case Button::axisZ: text="Z"; break;
-        case Button::keyPose: text="Key"; break;
+        case Button::keyPose: bitmap=keyGlyph; break;
         case Button::pause: text="Pause"; break;
         case Button::resume: text="Resume"; break;
         case Button::step: text="Step"; break;

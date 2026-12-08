@@ -11,7 +11,7 @@ namespace bitgui {
 
 class ViewportBar {
 public:
-    enum class Button { power, mode, shift, focus, gamepad, background, move, rotate, scale, transform, undo, redo, more, axisX, axisY, axisZ, accept, cancel, keyPose, pause, resume, step, restart, keep, discard, save, window, previousCamera, cameraLabel, nextCamera, bake, vertexEdit, deleteObject, left, up, down, right };
+    enum class Button { power, mode, shift, focus, gamepad, background, move, rotate, scale, transform, undo, redo, more, axisX, axisY, axisZ, accept, cancel, keyPose, pause, resume, step, restart, keep, discard, save, window, previousCamera, cameraLabel, nextCamera, bake, vertexEdit, deleteObject, left, up, down, right, project, object, physics, recording };
     static int height(int available) { return std::clamp(available / 3, 0, 48); }
     ViewportBar(int width, int available, bool visible, bool permanentSelect = false, bool interactive = false, int minimumSlots = 1);
     // Custom layouts keep Power on the left. The optional gamepad stays on the right.
@@ -29,7 +29,7 @@ public:
 private:
     int width, size, pitch;
     struct Slot { Button button; bool divider, enabled, active; };
-    std::array<Slot, 20> slots{};
+    std::array<Slot, 32> slots{};
     int count = 0;
     bool visible, interactive, gamepad;
 };

@@ -56,8 +56,8 @@ void ViewportBar::draw(Canvas& c, bool select, Color accent, bool shift, bool la
         static constexpr std::string_view names[]{"Controls","Pick / Orbit","Multi-select","Focus","Interactive","",
             "Move","Rotate","Scale","Transform","Undo","Redo","More","X axis","Y axis","Z axis","Confirm","Cancel",
             "Add key","Pause","Resume","Step","Restart","Keep","Discard","Save","Window","Previous camera","Cameras",
-            "Next camera","Bake","Edit vertices","Delete","Left","Up","Down","Right"};
-        static_assert(std::size(names)==size_t(Button::right)+1);
+            "Next camera","Bake","Edit vertices","Delete","Left","Up","Down","Right","Project","Object","Physics","Recording"};
+        static_assert(std::size(names)==size_t(Button::recording)+1);
         auto name=names[size_t(button)];
         if (button==Button::mode) name=select?"Pick":"Orbit";
         if (button==Button::gamepad && interactive) name="Exit run";
@@ -127,6 +127,10 @@ void ViewportBar::draw(Canvas& c, bool select, Color accent, bool shift, bool la
     constexpr unsigned trash[]{0x070,0x1fc,0x3fe,0x104,0x154,0x154,0x154,0x154,0x104,0x0f8,0};
     constexpr unsigned keyGlyph[]{0x000,0x380,0x6c0,0x440,0x6ff,0x3ff,0x00b,0x00b,0x000,0x000,0x000};
     constexpr unsigned oven[]{0x088,0x110,0x088,0x000,0x7ff,0x409,0x7ff,0x401,0x4f9,0x401,0x7ff};
+    constexpr unsigned folder[]{0,0x3c0,0x420,0x7fe,0x402,0x402,0x402,0x402,0x7fe,0,0};
+    constexpr unsigned cube[]{0x020,0x0d8,0x306,0x603,0x529,0x471,0x421,0x621,0x326,0x0f8,0x020};
+    constexpr unsigned bounce[]{0x380,0x440,0x440,0x380,0x080,0x081,0x08a,0x094,0x0a0,0x040,0x7ff};
+    constexpr unsigned record[]{0,0x0f8,0x1fc,0x3fe,0x3fe,0x3fe,0x3fe,0x3fe,0x1fc,0x0f8,0};
     constexpr unsigned more[]{0,0,0,0,0x666,0x666,0,0,0,0,0};
     constexpr unsigned accept[]{0,0,0x001,0x002,0x004,0x408,0x210,0x120,0x0c0,0,0};
     constexpr unsigned cancel[]{0,0x202,0x104,0x088,0x050,0x020,0x050,0x088,0x104,0x202,0};
@@ -167,6 +171,10 @@ void ViewportBar::draw(Canvas& c, bool select, Color accent, bool shift, bool la
         case Button::vertexEdit: bitmap=vertices; break;
         case Button::deleteObject: bitmap=trash; break;
         case Button::bake: bitmap=oven; break;
+        case Button::project: bitmap=folder; break;
+        case Button::object: bitmap=cube; break;
+        case Button::physics: bitmap=bounce; break;
+        case Button::recording: bitmap=record; break;
         case Button::more: bitmap=more; break;
         case Button::accept: bitmap=accept; break;
         case Button::cancel: bitmap=cancel; break;

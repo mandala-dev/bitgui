@@ -96,6 +96,8 @@ void ViewportBar::draw(Canvas& c, bool select, Color accent, bool shift) const {
     constexpr unsigned cameraGlyph[]{0,0,0x7f0,0x418,0x41b,0x41f,0x41b,0x418,0x7f0,0,0};
     constexpr unsigned previous[]{0,0x010,0x020,0x040,0x080,0x100,0x080,0x040,0x020,0x010,0};
     constexpr unsigned next[]{0,0x040,0x020,0x010,0x008,0x004,0x008,0x010,0x020,0x040,0};
+    constexpr unsigned vertices[]{0x700,0x500,0x700,0x080,0x040,0x020,0x010,0x008,0x007,0x005,0x007};
+    constexpr unsigned trash[]{0x070,0x1fc,0x3fe,0x104,0x154,0x154,0x154,0x154,0x104,0x0f8,0};
     constexpr unsigned more[]{0,0,0,0,0x666,0x666,0,0,0,0,0};
     constexpr unsigned accept[]{0,0,0x001,0x002,0x004,0x408,0x210,0x120,0x0c0,0,0};
     constexpr unsigned cancel[]{0,0x202,0x104,0x088,0x050,0x020,0x050,0x088,0x104,0x202,0};
@@ -123,6 +125,8 @@ void ViewportBar::draw(Canvas& c, bool select, Color accent, bool shift) const {
         case Button::previousCamera: bitmap=previous; break;
         case Button::cameraLabel: bitmap=cameraGlyph; break;
         case Button::nextCamera: bitmap=next; break;
+        case Button::vertexEdit: bitmap=vertices; break;
+        case Button::deleteObject: bitmap=trash; break;
         case Button::bake: text="Bake"; break;
         case Button::more: bitmap=more; break;
         case Button::accept: bitmap=accept; break;

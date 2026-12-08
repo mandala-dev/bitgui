@@ -8,14 +8,16 @@ constexpr Color panel{.09f,.12f,.16f,.94f}, ink{.85f,.94f,.98f}, accent{.22f,.93
 constexpr int padding = 8;
 }
 void HudControl::background(Canvas& c) const { c.rect(box.x,box.y,box.width,box.height,panel); }
-void HudControl::label(Canvas& c, std::string_view text, int center) const {
+bool HudControl::label(Canvas& c, std::string_view text, int center) const {
+    bool clipped;
     drawBdfLine(c,text,box.x+padding,box.x+box.width-padding,
-                center-(c.font().ascent-c.font().descent)/2,ink);
+                center-(c.font().ascent-c.font().descent)/2,ink,&clipped);
+    return clipped;
 }
 void HudControl::button(Canvas& c, std::string_view text) const {
-    c.tooltip(box.x,box.y,box.width,box.height,text);
     background(c);
-    label(c,text,box.y+box.height/2);
+    const bool clipped = label(c,text,box.y+box.height/2);
+    c.tooltip(box.x,box.y,box.width,box.height,clipped ? text : std::string_view{});
 }
 void HudControl::choice(Canvas& c, std::string_view text, bool highlighted) const {
     button(c,text);
@@ -33,8 +35,9 @@ int HudControl::sliderIndex(int x, int count) const {
 }
 void HudControl::slider(Canvas& c, std::string_view text, int index, int count, std::string_view hint) const {
     background(c);
-    c.tooltip(box.x,box.y,box.width,box.height,hint.empty()?text:hint);
-    label(c,text,box.y+box.height*2/3);
+    const bool clipped = label(c,text,box.y+box.height*2/3);
+    if (hint.empty() || hint == text) hint = clipped ? text : std::string_view{};
+    c.tooltip(box.x,box.y,box.width,box.height,hint);
     const int left=box.x+padding, span=std::max(1,box.width-2*padding-1), y=box.y+box.height/4;
     c.rect(left,y,span+1,2,track);
     for (int i=0;i<count;++i) {

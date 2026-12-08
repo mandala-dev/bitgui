@@ -8,14 +8,18 @@
 
 namespace bitgui {
 
-int drawBdfLine(Canvas& canvas, std::string_view text, int x, int right, int baseline, Color color) {
+int drawBdfLine(Canvas& canvas, std::string_view text, int x, int right, int baseline, Color color, bool* clipped) {
     const auto& font = canvas.font();
+    if (clipped) *clipped = false;
     const char* utf8 = text.data();
     size_t remaining = text.size();
     while (remaining) {
         const auto* glyph = font.find(SDL_StepUTF8(&utf8, &remaining));
         if (!glyph) continue;
-        if (x + std::max(glyph->advance, glyph->x + glyph->width) > right) break;
+        if (x + std::max(glyph->advance, glyph->x + glyph->width) > right) {
+            if (clipped) *clipped = true;
+            break;
+        }
         canvas.glyph(*glyph, x, baseline, color);
         x += glyph->advance;
     }
@@ -35,6 +39,7 @@ int drawCalloutColumn(Canvas& canvas, std::initializer_list<std::string_view> li
 
     struct Placement { const BdfGlyph* glyph; int x, row; };
     std::vector<Placement> placements;
+    std::vector<std::string_view> hints(lines.size());
     int left = 0, right = 0, row = 0, caretX = 0;
     for (auto line : lines) {
         if (caret && row == caret->row) {
@@ -61,7 +66,10 @@ int drawCalloutColumn(Canvas& canvas, std::initializer_list<std::string_view> li
             if (!glyph) continue;
             const int nextLeft = std::min(left, advance + glyph->x);
             const int nextRight = std::max(right, advance + std::max(glyph->advance, glyph->x + glyph->width));
-            if (nextRight - nextLeft + 2 * padding > maxWidth) break;
+            if (nextRight - nextLeft + 2 * padding > maxWidth) {
+                hints[row] = line;
+                break;
+            }
             placements.push_back({glyph, advance, row});
             left = nextLeft;
             right = nextRight;
@@ -77,11 +85,9 @@ int drawCalloutColumn(Canvas& canvas, std::initializer_list<std::string_view> li
         std::clamp(leftEdge, margin, std::max(margin, width - margin - panelWidth));
     if (lastRow) *lastRow = {panelX,height-margin-padding-textHeight,panelWidth,lineHeight+gap};
     int tipY=height-margin-padding-lineHeight;
-    int index=0;
-    for(auto line:lines) {
-        canvas.tooltip(panelX,tipY,panelWidth,lineHeight+gap,caret && caret->row==index?"Edit text":line);
+    for (size_t index = 0; index < hints.size(); ++index) {
+        canvas.tooltip(panelX,tipY,panelWidth,lineHeight+gap,caret && caret->row==int(index)?"Edit text":hints[index]);
         tipY-=lineHeight+gap;
-        ++index;
     }
     const int origin = panelX + padding - left;
     if (backdrop)

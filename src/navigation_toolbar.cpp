@@ -42,7 +42,7 @@ void NavigationToolbar::draw(Canvas& canvas, NavigationTool selected, Color acce
         const Color ink = active ? accent : Color{.86f,.91f,.95f};
         canvas.rect(x, bottom, size - 1, size, active ? Color{.12f,.23f,.27f} : Color{.09f,.12f,.16f});
         if (active) canvas.rect(x, bottom, size - 1, std::max(2, size / 24), accent);
-        canvas.tooltip(x,bottom,size,size,button.label);
+
         const int unit = std::max(1, size / 22);
         const int top = bottom + size - (size - 11 * unit) / 6;
         for (int row = 0; row < 11; ++row)
@@ -52,6 +52,7 @@ void NavigationToolbar::draw(Canvas& canvas, NavigationTool selected, Color acce
         int labelWidth = 0;
         for (const char* c = button.label; *c; ++c)
             if (const auto* glyph = canvas.font().find(*c)) labelWidth += glyph->advance;
+        canvas.tooltip(x,bottom,size,size,labelWidth > size ? button.label : "");
         const int fontHeight = canvas.font().ascent + canvas.font().descent;
         const int scale = std::max(1, std::min((size - 4) / std::max(1, labelWidth), size / (3 * std::max(1,fontHeight))));
         int penX = x + (size - labelWidth * scale) / 2;

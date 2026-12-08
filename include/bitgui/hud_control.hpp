@@ -16,7 +16,7 @@ public:
 private:
     CalloutRow box;
     void background(Canvas& canvas) const;
-    void label(Canvas& canvas, std::string_view text, int y) const;
+    bool label(Canvas& canvas, std::string_view text, int y) const;
 };
 
 // Capture a primary pointer across a drag. A button activates on release

@@ -118,11 +118,12 @@ void NumericHudMenu::draw(bitgui::Canvas& canvas, int width, int height, Color a
     for (int row=0; row<layout.count; ++row) {
         const size_t i=layout.first+row;
         const int baseline=firstBaseline-(row+1)*line;
-        if(rows[i].selectable) canvas.tooltip(left,top-(row+2)*line,panelWidth,line,rows[i].label);
         const bool focused = i == active;
         if (focused) ink = accent;
         else ink = {.86f, .94f, .97f};
-        text(rows[i].label, left + 12 + 14 * rows[i].indent, choosing() ? right : valueX - 8, baseline);
+        bool clipped;
+        drawBdfLine(canvas, rows[i].label, left + 12 + 14 * rows[i].indent, choosing() ? right : valueX - 8, baseline, ink, &clipped);
+        if (clipped) canvas.tooltip(left,top-(row+2)*line,panelWidth,line,rows[i].label);
         if (choosing()) continue;
         auto value = focused && draft ? *draft : formatHudNumber(*rows[i].value);
         const int caret = text(value, valueX, right, baseline);

@@ -184,7 +184,7 @@ void outlineTimelineRow(bitgui::Canvas& canvas, int row, int bar, int width) {
 
 void drawStripRow(bitgui::Canvas& canvas,const std::string& name,int row,int bar,int width,
                   const TimelineScale& scale,int first,int last,bool selected,const std::vector<int>& markers) {
-    canvas.tooltip(0,keyTrackBottom(bar,row),width,keyTrackHeight,name);
+    canvas.tooltip(0,keyTrackBottom(bar,row),width,keyTrackHeight,{});
     const int y=keyTrackCenter(bar,row);
     const int left=std::max(scale.left,scale.x(first)),right=std::min(scale.right,scale.x(last));
     if (!canvas.font().glyphs.empty()) drawCalloutColumn(canvas,{name},width,keyTrackBottom(bar,row)+keyTrackHeight+11,0,
@@ -210,7 +210,7 @@ void drawKeyRow(Canvas& canvas, const TimelineScale& scale, int row, int bar, in
     const int bottom = keyTrackBottom(bar, row), y = keyTrackCenter(bar, row);
     drawCalloutColumn(canvas, {label}, width, bottom + keyTrackHeight + 11, 0,
                       CalloutAnchor::left, width - 24, std::nullopt, false);
-    canvas.tooltip(0,bottom,width,keyTrackHeight,label);
+
     if (span) {
         const int left = std::max(scale.left, scale.x(span->first));
         const int right = std::min(scale.right, scale.x(span->second));

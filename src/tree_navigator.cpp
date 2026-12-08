@@ -167,7 +167,6 @@ void TreeNavigator::draw(bitgui::Canvas& canvas, int width, int height, const Tr
         const auto& row = rows[scroll + i];
         const auto& object = scene.item(row.node);
         const int baseline = firstBaseline - (i + 1) * line;
-        canvas.tooltip(x,baseline-font.descent-3,panelWidth,line,object.name);
         const int left = x + 12 + std::min(row.depth, 12) * std::min(13, panelWidth / 24);
         if (row.matches || scroll + i == cursor) ink = {.86f, .94f, .97f};
         else ink = {.59f, .68f, .74f};
@@ -181,7 +180,9 @@ void TreeNavigator::draw(bitgui::Canvas& canvas, int width, int height, const Tr
                 canvas.glyph(glyph->second, nameX, baseline, ink);
             nameX += glyph->second.advance + 3;
         }
-        text(object.name, nameX, baseline);
+        bool clipped;
+        drawBdfLine(canvas, object.name, nameX, right, baseline, ink, &clipped);
+        if (clipped) canvas.tooltip(x,baseline-font.descent-3,panelWidth,line,object.name);
     }
     ink = {.62f, .74f, .79f};
     text(help, x + 12, y + 8 + font.descent);

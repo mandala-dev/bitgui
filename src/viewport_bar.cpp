@@ -65,7 +65,7 @@ void ViewportBar::draw(Canvas& c, bool select, Color accent, bool shift, bool la
         if(!help.caption.empty()) name=help.caption;
         auto hint=help.description.empty()?name:help.description;
         if(!enabled) c.tooltip(left,0,pitch,size,std::string(hint)+" (unavailable)");
-        else c.tooltip(left,0,pitch,size,hint);
+        else c.tooltip(left,0,pitch,size,labels && hint == name ? std::string_view{} : hint);
         if (!labels) return;
         int advance=0;
         for(char ch:name) if(auto g=c.font().find(ch)) advance+=g->advance;

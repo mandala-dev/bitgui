@@ -60,6 +60,16 @@ static void checkTooltips(bitgui::Canvas& canvas) {
     canvas.tooltip(20,40,30,20,{});
     tips.draw(canvas,100,100);
     check(tips.waitTime(-1)==-1,"covered controls should have no tooltip");
+    bitgui::HudControl choice({20,40,60,20});
+    tips.begin();
+    canvas.tooltip(0,0,100,100,"Background control");
+    choice.choice(canvas,"static",true);
+    tips.draw(canvas,100,100);
+    check(tips.waitTime(-1)==-1,"a visible choice label should not repeat on hover");
+    tips.begin();
+    choice.choice(canvas,"gggggggggggggggggggggggggggggggg",true);
+    tips.draw(canvas,100,100);
+    check(tips.waitTime(-1)>=0,"a clipped choice should expose its full label");
 }
 
 static void checkViewportBar() {

@@ -306,7 +306,7 @@ struct Gallery {
             const int left = w * i / pages, right = w * (i + 1) / pages;
             ui.rect(left, h - header, right - left - 1, header,
                     i == page ? Color{.10f, .21f, .23f} : Color{.075f, .10f, .13f});
-            ui.tooltip(left,h-header,right-left,header,labels[i]);
+            ui.tooltip(left,h-header,right-left,header,{});
             line("F" + std::to_string(i + 1) + " " + labels[i], left + 8, h - 26, right - 2,
                  i == page ? accent : ink);
             if (i == page)

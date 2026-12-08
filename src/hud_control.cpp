@@ -16,6 +16,10 @@ void HudControl::button(Canvas& c, std::string_view text) const {
     background(c);
     label(c,text,box.y+box.height/2);
 }
+void HudControl::choice(Canvas& c, std::string_view text, bool highlighted) const {
+    button(c,text);
+    if (highlighted) c.rect(box.x,box.y+2,3,box.height-4,accent);
+}
 void HudControl::toggle(Canvas& c, std::string_view text, bool on) const {
     button(c,text);
     const int x=box.x+box.width-28, y=box.y+box.height/2;

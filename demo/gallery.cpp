@@ -1,3 +1,4 @@
+#include "bitgui/tooltips.hpp"
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 #include <GLES3/gl3.h>
@@ -73,7 +74,9 @@ struct Gallery {
     size_t caret = name.size();
     NavigationTool tool = NavigationTool::select;
     ViewportBarInput barInput;
-    enum class Control { grid, gain, wave, name, reference, compact };
+    Tooltips tips;
+    bool controlLabels=false;
+    enum class Control { grid, gain, wave, name, reference, compact, labels };
     HudControlPointer<Control> pointer;
     TimelineView view;
     TreeNavigator nodes, files;
@@ -164,8 +167,8 @@ struct Gallery {
         }
     }
     HudControl widget(Control id, int w, int h) const {
-        if (id == Control::reference || id == Control::compact)
-            return HudControl(bar(w, h).pullUpRow(Button::window, 160, 40, id == Control::reference ? 1 : 0));
+        if (id == Control::reference || id == Control::compact || id==Control::labels)
+            return HudControl(bar(w, h).pullUpRow(Button::window, 160, 40, id == Control::labels ? 2 : id == Control::reference ? 1 : 0));
         const int right = w - 164, top = h - header - 26;
         return HudControl({right, top - 44 * (1 + int(id)), 150, 40});
     }
@@ -217,12 +220,13 @@ struct Gallery {
                 c.toggle(ui, "Grid", grid);
                 break;
             case Control::gain:
-                c.slider(ui, "Gain " + std::to_string(gain + 1), gain, 5);
+                c.slider(ui, "Gain " + std::to_string(gain + 1), gain, 5,"Adjust signal gain");
                 break;
             case Control::wave:
                 c.button(ui, "Shape  " + waveName);
                 break;
             case Control::compact:
+            case Control::labels:
             case Control::reference:
                 break;
             case Control::name:
@@ -240,11 +244,21 @@ struct Gallery {
             drawKeyDiamond(ui, scale, 1, tracks, k, amber);
         drawTimelinePlayhead(ui, scale, frame, tracks);
         ui.setVerticalOrigin(0);
-        bar(w, h).draw(ui, barInput.selecting(), accent, barInput.extending());
+        bar(w, h).draw(ui, barInput.selecting(), accent, barInput.extending(),controlLabels,[](Button b)->ViewportBar::Help {
+            switch(b){
+            case Button::gamepad:return {"Transport","Play or pause the signal (Space)"};
+            case Button::save:return {"Capture","Capture reference trace (S)"};
+            case Button::more:return {"Parameters","Oscillator parameters (F2)"};
+            case Button::focus:return {"Reset view","Reset timeline view"};
+            default:return {};
+            }
+        });
         if (displayMenu && chrome) {
+            widget(Control::labels,w,h).toggle(ui,"Show control labels",controlLabels);
             widget(Control::reference, w, h).toggle(ui, "Reference trace", showReference);
             widget(Control::compact, w, h).toggle(ui, "Compact tools", compactTools);
         }
+        if (editing || choosingWave) tips.begin();
         if (editing)
             drawCalloutColumn(ui, {name}, w, h - header, 0, CalloutAnchor::left, w / 2,
                               CalloutCaret{caret, 0});
@@ -253,6 +267,8 @@ struct Gallery {
     }
     void draw(const DisplaySpace &s) {
         const int w = s.width, h = s.height;
+        tips.begin();
+        Tooltips::Binding binding(ui,tips);
         glViewport(0, 0, s.pixelWidth, s.pixelHeight);
         glClearColor(.035f, .055f, .07f, 1);
         glClear(GL_COLOR_BUFFER_BIT);
@@ -290,11 +306,13 @@ struct Gallery {
             const int left = w * i / pages, right = w * (i + 1) / pages;
             ui.rect(left, h - header, right - left - 1, header,
                     i == page ? Color{.10f, .21f, .23f} : Color{.075f, .10f, .13f});
+            ui.tooltip(left,h-header,right-left,header,labels[i]);
             line("F" + std::to_string(i + 1) + " " + labels[i], left + 8, h - 26, right - 2,
                  i == page ? accent : ink);
             if (i == page)
                 ui.rect(left, h - header, right - left - 1, 2, accent);
         }
+        tips.draw(ui,w,h);
         ui.flush(s);
     }
     void chooseFile(bool setRoot = false) {
@@ -400,6 +418,7 @@ struct Gallery {
             gain = std::clamp(gain + (k == SDLK_UP ? 1 : -1), 0, 4);
     }
     void event(const SDL_Event &e, const DisplaySpace &s) {
+        tips.observe(e,s);
         const int w = s.width, h = s.height;
         if (e.type == SDL_EVENT_WINDOW_FOCUS_LOST) {
             pointer.cancel();
@@ -511,7 +530,7 @@ struct Gallery {
             if (widget(id, w, h).contains(x, y))
                 hit = id;
         if (displayMenu && chrome) {
-            for (auto id : {Control::reference, Control::compact})
+            for (auto id : {Control::reference, Control::compact, Control::labels})
                 if (widget(id, w, h).contains(x, y))
                     hit = id;
             if (down && !hit)
@@ -521,6 +540,7 @@ struct Gallery {
             if (a->target == Control::gain)
                 gain = widget(Control::gain, w, h).sliderIndex(x, 5);
             else if (a->activate) {
+                if (a->target == Control::labels) controlLabels=!controlLabels;
                 if (a->target == Control::reference)
                     showReference = !showReference;
                 if (a->target == Control::compact) {
@@ -635,7 +655,7 @@ int main(int argc, char **argv) try {
         if (smoke) {
             if (++shown == pages)
                 return 0;
-        } else if (!gallery.playing && SDL_WaitEvent(&e)) {
+        } else if (!gallery.playing && SDL_WaitEventTimeout(&e,gallery.tips.waitTime(-1))) {
             if (e.type == SDL_EVENT_QUIT || e.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED)
                 return 0;
             gallery.event(e, DisplaySpace::fromWindow(video.window));

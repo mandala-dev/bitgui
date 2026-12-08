@@ -89,6 +89,7 @@ void TextPanel::draw(bitgui::Canvas& canvas, int width, int height) {
     scroll(0);
     const int panelHeight = 2 * padding + page * lineHeight;
     panelBottom = height - panelHeight;
+    canvas.tooltip(0,panelBottom,width,panelHeight,"Scroll text");
     canvas.rect(0, panelBottom, width, panelHeight, {.06f, .085f, .12f, .84f});
     if (page < static_cast<int>(lines.size())) {
         const int track = panelHeight - 2 * padding;

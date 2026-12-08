@@ -102,6 +102,7 @@ void NumericHudMenu::draw(bitgui::Canvas& canvas, int width, int height, Color a
     const int line=layout.line, panelWidth=layout.width, panelHeight=layout.height;
     const int left=layout.left, top=layout.top, bottom=(height-panelHeight)/2;
     const int activeY=top-(static_cast<int>(active)-layout.first+2)*line;
+    canvas.tooltip(left,bottom,panelWidth,panelHeight,{});
     canvas.rect(left, bottom, panelWidth, panelHeight, {.055f, .085f, .11f, .88f});
     canvas.rect(left + 6, activeY, panelWidth - 12, line, {.12f, .51f, .59f, .52f});
 
@@ -117,6 +118,7 @@ void NumericHudMenu::draw(bitgui::Canvas& canvas, int width, int height, Color a
     for (int row=0; row<layout.count; ++row) {
         const size_t i=layout.first+row;
         const int baseline=firstBaseline-(row+1)*line;
+        if(rows[i].selectable) canvas.tooltip(left,top-(row+2)*line,panelWidth,line,rows[i].label);
         const bool focused = i == active;
         if (focused) ink = accent;
         else ink = {.86f, .94f, .97f};

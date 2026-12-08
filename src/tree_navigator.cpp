@@ -140,6 +140,8 @@ void TreeNavigator::draw(bitgui::Canvas& canvas, int width, int height, const Tr
 
     rowLeft = x; rowRight = x + panelWidth; rowHeight = line; visibleRows = visible;
     rowsTop = y + panelHeight - 8 - line;
+    canvas.tooltip(x,y,panelWidth,panelHeight,{});
+    canvas.tooltip(x,y+panelHeight-8-line,panelWidth,line,"Filter entries");
     canvas.rect(x, y, panelWidth, panelHeight, {.055f, .085f, .11f, .80f});
     if (!rows.empty()) {
         const int activeY = y + panelHeight - 8 - (cursor - scroll + 2) * line;
@@ -165,6 +167,7 @@ void TreeNavigator::draw(bitgui::Canvas& canvas, int width, int height, const Tr
         const auto& row = rows[scroll + i];
         const auto& object = scene.item(row.node);
         const int baseline = firstBaseline - (i + 1) * line;
+        canvas.tooltip(x,baseline-font.descent-3,panelWidth,line,object.name);
         const int left = x + 12 + std::min(row.depth, 12) * std::min(13, panelWidth / 24);
         if (row.matches || scroll + i == cursor) ink = {.86f, .94f, .97f};
         else ink = {.59f, .68f, .74f};

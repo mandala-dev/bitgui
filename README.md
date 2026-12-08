@@ -2,6 +2,8 @@
 
 BitGUI is an embeddable C++17 bitmap UI renderer extracted from ToyFix. It includes the BDF reader, UTF-8 line layout with fallback glyphs, callout panels with carets, and solid rectangles. A nearest-filtered glyph atlas batches text and rectangles together.
 
+Tooltips use the same bitmap canvas as the controls. Hover a mouse or pen for half a second, or open **Window > Show control labels** in the gallery for toolbar captions. Applications collect control bounds while drawing, observe SDL events, and draw the tooltip last. The gallery demonstrates using `Tooltips::waitTime` to wake an idle window when a hint is due.
+
 ## Try the widget gallery
 
 The standalone SDL3 / OpenGL ES 3 app is a small signal editor. Change the waveform, scrub the timeline, or edit the trace color and see the result on the scope. Click the tabs or use **F1–F7**. **Esc** returns to the scope.

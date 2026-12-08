@@ -23,7 +23,9 @@ public:
     void append(Button button, bool divider = false, bool enabled = true, bool active = false);
     CalloutRow pullUpRow(Button anchor, int panelWidth, int rowHeight, int rowFromBottom) const;
     std::optional<Button> hit(int x, int y) const;
-    void draw(Canvas& canvas, bool select, Color accent, bool shift = false) const;
+    struct Help { std::string_view caption, description; };
+    void draw(Canvas& canvas, bool select, Color accent, bool shift = false, bool labels = false,
+              Help (*describe)(Button) = nullptr) const;
 private:
     int width, size, pitch;
     struct Slot { Button button; bool divider, enabled, active; };

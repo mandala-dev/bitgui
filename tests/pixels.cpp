@@ -2,6 +2,7 @@
 #include "bitgui/display_space.hpp"
 #include "bitgui/hud_control.hpp"
 #include "bitgui/viewport_bar.hpp"
+#include "bitgui/tooltips.hpp"
 #include "bitgui/transform_gizmo.hpp"
 #include <cmath>
 #include <SDL3/SDL.h>
@@ -31,6 +32,34 @@ static void checkGizmo() {
     check(std::abs(rotate->rotationStep({139, 139}, {61, 139}) - 90) < .01f, "quarter turn");
     TransformGizmo hidden({100, 100}, front, {false, false, false});
     check(!hidden.pick({136, 100}, 11), "hidden gizmos must not intercept taps");
+}
+
+static void checkTooltips(bitgui::Canvas& canvas) {
+    bitgui::Tooltips tips;
+    bitgui::Tooltips::Binding binding(canvas,tips);
+    bitgui::DisplaySpace space{200,200,100,100,100,100};
+    canvas.setVerticalOrigin(10);
+    canvas.tooltip(20,30,30,20,"Edit");
+    canvas.setVerticalOrigin(0);
+    SDL_Event event{};
+    event.type=SDL_EVENT_PEN_MOTION;
+    event.pmotion.x=30; event.pmotion.y=50;
+    tips.observe(event,space);
+    check(tips.waitTime(-1)>=0,"hovering pen should arm a tooltip in translated canvas units");
+    event.pmotion.pen_state=SDL_PEN_INPUT_DOWN;
+    tips.observe(event,space);
+    check(tips.waitTime(-1)==-1,"pen contact must suppress tooltips");
+    event.type=SDL_EVENT_MOUSE_MOTION;
+    event.motion.which=SDL_TOUCH_MOUSEID;event.motion.x=30;event.motion.y=50;event.motion.state=0;
+    tips.observe(event,space);
+    check(tips.waitTime(-1)==-1,"touch-emulated mouse motion armed a tooltip");
+    event.motion.which=1;
+    tips.observe(event,space);
+    tips.begin();
+    canvas.tooltip(0,0,100,100,"Background control");
+    canvas.tooltip(20,40,30,20,{});
+    tips.draw(canvas,100,100);
+    check(tips.waitTime(-1)==-1,"covered controls should have no tooltip");
 }
 
 static void checkViewportBar() {
@@ -125,6 +154,7 @@ int main(int argc, char** argv) try {
     std::printf("GL %s, %s\n", glGetString(GL_VERSION), glGetString(GL_RENDERER));
     {
         bitgui::Canvas canvas(bitgui::BdfFont::load(argv[1]));
+        checkTooltips(canvas);
         for (int scale : {1, 2}) {
             int side = 32 * scale;
             bitgui::DisplaySpace space{side,side,side,side,32,32};

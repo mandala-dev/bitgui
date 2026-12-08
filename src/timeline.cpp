@@ -89,6 +89,7 @@ void drawTimelinePlayhead(bitgui::Canvas& canvas, const TimelineScale& scale, in
     const int footer = frameRulerOffset(std::min(height, timelineHeight));
     const int bottom = footer ? footer - 3 : 4;
     const int top = footer ? height : height - 4;
+    canvas.tooltip(scale.x(frame)-3,bottom,7,top-bottom,"Drag playhead");
     canvas.rect(scale.x(frame), bottom, 2, top-bottom, transportWhite);
 }
 
@@ -102,6 +103,7 @@ void drawTimeline(const TimelineScale& scale, int width, int bar, int start,
     auto rect = [&](int x, int y, int w, int h) {
         canvas.rect(x, y + footer, w, h, ink);
     };
+    if(bar>=28) {canvas.tooltip(left,0,right-left+1,bar,"Scrub timeline");canvas.tooltip(0,0,left,bar,playing?"Pause playback":"Play timeline");}
     bar -= footer;
     if (bar >= 28) {
         ink = {0.36f, 0.40f, 0.47f};
@@ -139,6 +141,7 @@ void drawTimeline(const TimelineScale& scale, int width, int bar, int start,
             if (!scale.visible(marker.frame)) continue;
             const int x = scale.x(marker.frame);
             ink = marker.color;
+            canvas.tooltip(x-4,footer+bar-13,9,10,"Timeline marker");
             rect(x - 2, bar - 9, 5, 5);
             rect(x, bar - 12, 1, 3);
         }
@@ -150,6 +153,7 @@ void drawTimeline(const TimelineScale& scale, int width, int bar, int start,
         if (showRange) for (bool end : {false, true}) {
             if (!scale.visible(end ? lastFrame : firstFrame)) continue;
             const int x = renderMarkerX(scale, firstFrame, lastFrame, end);
+            canvas.tooltip(x-6,footer+5,13,9,end?"Render range end":"Render range start");
             for (int row = 0; row <= 5; ++row)
                 rect(x - (5 - row), 7 + row, 11 - 2 * row, 1);
         }
@@ -180,6 +184,7 @@ void outlineTimelineRow(bitgui::Canvas& canvas, int row, int bar, int width) {
 
 void drawStripRow(bitgui::Canvas& canvas,const std::string& name,int row,int bar,int width,
                   const TimelineScale& scale,int first,int last,bool selected,const std::vector<int>& markers) {
+    canvas.tooltip(0,keyTrackBottom(bar,row),width,keyTrackHeight,name);
     const int y=keyTrackCenter(bar,row);
     const int left=std::max(scale.left,scale.x(first)),right=std::min(scale.right,scale.x(last));
     if (!canvas.font().glyphs.empty()) drawCalloutColumn(canvas,{name},width,keyTrackBottom(bar,row)+keyTrackHeight+11,0,
@@ -192,6 +197,7 @@ void drawStripRow(bitgui::Canvas& canvas,const std::string& name,int row,int bar
     }
     ink = {.86f,.95f,.97f};
     for(int at:markers) if(scale.visible(at)) {
+        canvas.tooltip(scale.x(at)-5,y-5,11,11,"Animation key");
         for (int dy=-4;dy<=4;++dy) {
             const int radius=4-std::abs(dy);
             canvas.rect(scale.x(at)-radius,y+dy,2*radius+1,1, ink);
@@ -204,6 +210,7 @@ void drawKeyRow(Canvas& canvas, const TimelineScale& scale, int row, int bar, in
     const int bottom = keyTrackBottom(bar, row), y = keyTrackCenter(bar, row);
     drawCalloutColumn(canvas, {label}, width, bottom + keyTrackHeight + 11, 0,
                       CalloutAnchor::left, width - 24, std::nullopt, false);
+    canvas.tooltip(0,bottom,width,keyTrackHeight,label);
     if (span) {
         const int left = std::max(scale.left, scale.x(span->first));
         const int right = std::min(scale.right, scale.x(span->second));
@@ -215,6 +222,7 @@ void drawKeyRow(Canvas& canvas, const TimelineScale& scale, int row, int bar, in
 
 void drawKeyDiamond(Canvas& canvas, const TimelineScale& scale, int row, int bar, int frame, Color color) {
     if (!scale.visible(frame)) return;
+    canvas.tooltip(scale.x(frame)-5,keyTrackCenter(bar,row)-5,11,11,"Animation key");
     const int x = scale.x(frame), y = keyTrackCenter(bar,row);
     for (int dy=-4; dy<=4; ++dy) {
         const int radius=4-std::abs(dy);

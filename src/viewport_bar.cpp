@@ -47,10 +47,37 @@ std::optional<ViewportBar::Button> ViewportBar::hit(int x, int y) const {
     return {};
 }
 
-void ViewportBar::draw(Canvas& c, bool select, Color accent, bool shift) const {
+void ViewportBar::draw(Canvas& c, bool select, Color accent, bool shift, bool labels, Help (*describe)(Button)) const {
     if (!size) return;
     const Color plate{.09f,.12f,.16f,.74f}, idle{.8f,.83f,.85f}, line{.5f,.56f,.6f,.8f};
     if (count) c.rect(0,0,visible ? width : pitch,size,plate);
+    std::vector<int> rowEnds;
+    auto caption = [&](Button button, int left, bool enabled) {
+        static constexpr std::string_view names[]{"Controls","Pick / Orbit","Multi-select","Focus","Interactive","",
+            "Move","Rotate","Scale","Transform","Undo","Redo","More","X axis","Y axis","Z axis","Confirm","Cancel",
+            "Add key","Pause","Resume","Step","Restart","Keep","Discard","Save","Window","Previous camera","Cameras",
+            "Next camera","Bake","Edit vertices","Delete"};
+        static_assert(std::size(names)==size_t(Button::deleteObject)+1);
+        auto name=names[size_t(button)];
+        if (button==Button::mode) name=select?"Pick":"Orbit";
+        if (button==Button::gamepad && interactive) name="Exit run";
+        const auto help=describe?describe(button):Help{};
+        if(!help.caption.empty()) name=help.caption;
+        auto hint=help.description.empty()?name:help.description;
+        if(!enabled) c.tooltip(left,0,pitch,size,std::string(hint)+" (unavailable)");
+        else c.tooltip(left,0,pitch,size,hint);
+        if (!labels) return;
+        int advance=0;
+        for(char ch:name) if(auto g=c.font().find(ch)) advance+=g->advance;
+        const int w=std::min(width,advance+8), x=std::clamp(left+(pitch-w)/2,0,width-w);
+        size_t row=0;
+        while(row<rowEnds.size() && rowEnds[row]>x) ++row;
+        if(row==rowEnds.size()) rowEnds.push_back(0);
+        rowEnds[row]=x+w+1;
+        const int h=c.font().ascent+c.font().descent+4, y=size+int(row)*h;
+        c.rect(x,y,w,h,plate);
+        drawBdfLine(c,name,x+4,x+w,y+2+c.font().descent,idle);
+    };
     if (gamepad) {
         if (!count) c.rect(width-pitch,0,pitch,size,plate);
         constexpr const char* pad[] = {
@@ -153,6 +180,8 @@ void ViewportBar::draw(Canvas& c, bool select, Color accent, bool shift) const {
                         (size-font.ascent+font.descent)/2,ink);
         }
     }
+    for(int i=0;i<count;++i) caption(slots[i].button,i*pitch,slots[i].enabled);
+    if(gamepad) caption(Button::gamepad,width-pitch,true);
 }
 
 std::optional<ViewportBarInput::Action> ViewportBarInput::update(const SDL_Event& event, const DisplaySpace& space,

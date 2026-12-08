@@ -125,6 +125,7 @@ void Console::draw(bitgui::Canvas& canvas, int width, int height,
     const auto& font = canvas.font();
     const int line = std::max(1, font.ascent + font.descent + 4);
     int rows = std::clamp((height / 2 - 16) / line, 2, 14);
+    canvas.tooltip(0,height-rows*line-16,width,rows*line+16,"Enter runs the command; Up recalls history");
     canvas.rect(0, height - rows * line - 16, width, rows * line + 16, {.04f, .07f, .10f, .94f});
     int y = height - 8 - font.ascent;
     constexpr bitgui::Color titleColor{.92f, .85f, .55f};

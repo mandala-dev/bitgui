@@ -11,7 +11,7 @@ public:
     void button(Canvas& canvas, std::string_view label) const;
     void choice(Canvas& canvas, std::string_view label, bool highlighted) const;
     void toggle(Canvas& canvas, std::string_view label, bool on) const;
-    void slider(Canvas& canvas, std::string_view label, int index, int count) const;
+    void slider(Canvas& canvas, std::string_view label, int index, int count, std::string_view hint = {}) const;
     int sliderIndex(int x, int count) const;
 private:
     CalloutRow box;

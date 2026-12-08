@@ -13,6 +13,7 @@ void HudControl::label(Canvas& c, std::string_view text, int center) const {
                 center-(c.font().ascent-c.font().descent)/2,ink);
 }
 void HudControl::button(Canvas& c, std::string_view text) const {
+    c.tooltip(box.x,box.y,box.width,box.height,text);
     background(c);
     label(c,text,box.y+box.height/2);
 }
@@ -30,8 +31,9 @@ int HudControl::sliderIndex(int x, int count) const {
     const int span=std::max(1,box.width-2*padding-1);
     return int(std::lround(double(std::clamp(x-box.x-padding,0,span))*std::max(0,count-1)/span));
 }
-void HudControl::slider(Canvas& c, std::string_view text, int index, int count) const {
+void HudControl::slider(Canvas& c, std::string_view text, int index, int count, std::string_view hint) const {
     background(c);
+    c.tooltip(box.x,box.y,box.width,box.height,hint.empty()?text:hint);
     label(c,text,box.y+box.height*2/3);
     const int left=box.x+padding, span=std::max(1,box.width-2*padding-1), y=box.y+box.height/4;
     c.rect(left,y,span+1,2,track);

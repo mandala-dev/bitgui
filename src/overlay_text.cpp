@@ -76,6 +76,13 @@ int drawCalloutColumn(Canvas& canvas, std::initializer_list<std::string_view> li
         anchor == CalloutAnchor::center ? (width - panelWidth) / 2 :
         std::clamp(leftEdge, margin, std::max(margin, width - margin - panelWidth));
     if (lastRow) *lastRow = {panelX,height-margin-padding-textHeight,panelWidth,lineHeight+gap};
+    int tipY=height-margin-padding-lineHeight;
+    int index=0;
+    for(auto line:lines) {
+        canvas.tooltip(panelX,tipY,panelWidth,lineHeight+gap,caret && caret->row==index?"Edit text":line);
+        tipY-=lineHeight+gap;
+        ++index;
+    }
     const int origin = panelX + padding - left;
     if (backdrop)
         canvas.rect(panelX, height - margin - textHeight - 2 * padding, panelWidth,

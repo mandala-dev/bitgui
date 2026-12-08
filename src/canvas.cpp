@@ -1,4 +1,5 @@
 #include "bitgui/canvas.hpp"
+#include "bitgui/tooltips.hpp"
 #include "bitgui/display_space.hpp"
 #include "gl.hpp"
 
@@ -55,6 +56,7 @@ struct Canvas::Impl {
     int atlasWidth = 0, atlasHeight = 0;
     std::unordered_map<const BdfGlyph*, Tile> tiles;
     std::vector<Vertex> vertices;
+    Tooltips* tips=nullptr;
     int originY = 0;
 
     ~Impl() {
@@ -151,6 +153,15 @@ Canvas::Canvas(BdfFont font) : impl(std::make_unique<Impl>(std::move(font))) { i
 Canvas::~Canvas() = default;
 const BdfFont& Canvas::font() const { return impl->font; }
 
+Tooltips* Canvas::setTooltips(Tooltips* tips) {
+    auto previous=impl->tips; impl->tips=tips; return previous;
+}
+void Canvas::tooltip(int x,int y,int w,int h,std::string_view text) {
+    if (impl->tips) impl->tips->add({x,y+impl->originY,w,h},text);
+}
+void Canvas::strokeTooltip(float ax,float ay,float bx,float by,float radius,std::string_view text) {
+    if(impl->tips) impl->tips->addStroke(ax,ay+impl->originY,bx,by+impl->originY,radius,text);
+}
 void Canvas::setVerticalOrigin(int y) { impl->originY = y; }
 
 void Canvas::line(float x1,float y1,float x2,float y2,float thickness,Color color) {

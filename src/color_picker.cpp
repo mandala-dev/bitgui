@@ -78,12 +78,17 @@ void ColorPicker::draw(bitgui::Canvas& canvas, int width, int height) const {
     auto label=[&](const char* text,int row) {
         drawBdfLine(canvas,text,panel.left+8,panel.left+panel.w-8,top-row*line-font.ascent-4, ink);
     };
+    canvas.tooltip(panel.left,bottom,panel.w,rows*line,{});
+    canvas.tooltip(panel.left,top-line,panel.w/3,line,"Hue, saturation and value");
+    canvas.tooltip(panel.left+panel.w/3,top-line,panel.w/3,line,"Red, green and blue");
     label(useHsv ? "[HSV]" : " HSV ",0);
     drawBdfLine(canvas,useHsv ? " RGB " : "[RGB]",panel.left+panel.w/3,panel.left+2*panel.w/3,top-font.ascent-4, ink);
     rect(panel.left+panel.w-48,top-line+4,32,line-8,value.values[0],value.values[1],value.values[2]);
     const char* rgbLabels[]={"R","G","B","A"};
     const char* hsvLabels[]={"H","S","V","A"};
     for (int c=0;c<value.components;++c) {
+        const char* hsvNames[]={"Hue","Saturation","Value","Alpha"}, *rgbNames[]={"Red","Green","Blue","Alpha"};
+        canvas.tooltip(panel.left,top-(c+2)*line,panel.w,line,useHsv?hsvNames[c]:rgbNames[c]);
         label(useHsv ? hsvLabels[c] : rgbLabels[c],c+1);
         const int y=top-(c+2)*line+3;
         if (c==channel) rect(panel.track-2,y-2,panel.length+4,line-2,.65f,.93f,.97f);
@@ -114,6 +119,7 @@ void ColorPicker::draw(bitgui::Canvas& canvas, int width, int height) const {
     const int count=static_cast<int>(palette.size());
     for (int i=0;i<count;++i) {
         const int x=panel.left+panel.w*i/count, w=panel.w*(i+1)/count-panel.w*i/count;
+        canvas.tooltip(x,y,w,line-6,"Select palette slot "+std::to_string(i+1));
         const float edge=i==int(slot) ? (channel==value.components ? 1.f : .7f) : .27f;
         rect(x+1,y,std::max(1,w-2),line-6,edge,edge,edge);
         const Swatch color=palette[i].value_or(Swatch{.12f,.13f,.16f,1});
@@ -126,6 +132,8 @@ void ColorPicker::draw(bitgui::Canvas& canvas, int width, int height) const {
         }
         if (!palette[i]) rect(x+w/2-2,y+(line-6)/2,4,1,.5f,.5f,.5f);
     }
+    const char* descriptions[]={"Use selected swatch","Store current color in slot","Clear selected slot","Apply color"};
+    for(int i=0;i<4;++i) canvas.tooltip(panel.left+panel.w*i/4,bottom,panel.w*(i+1)/4-panel.w*i/4,line,descriptions[i]);
     const char* actions[]={"[Use]","[Store]","[Clear]","[Apply]"};
     for (int i=0;i<4;++i)
         drawBdfLine(canvas,actions[i],panel.left+panel.w*i/4+4,panel.left+panel.w*(i+1)/4,bottom+font.descent+4, ink);

@@ -19,6 +19,17 @@ void HudControl::button(Canvas& c, std::string_view text) const {
     const bool clipped = label(c,text,box.y+box.height/2);
     c.tooltip(box.x,box.y,box.width,box.height,clipped ? text : std::string_view{});
 }
+void HudControl::disclosure(Canvas& c, std::string_view text, std::string_view hint) const {
+    background(c);
+    const int center = box.y + box.height/2;
+    const int baseline = center - (c.font().ascent-c.font().descent)/2;
+    drawBdfLine(c,text,box.x+padding,box.x+box.width-22,baseline,ink);
+    for (int i=0; i<5; ++i) {
+        c.rect(box.x+box.width-10-i,center+i,2,2,accent);
+        c.rect(box.x+box.width-10-i,center-i,2,2,accent);
+    }
+    c.tooltip(box.x,box.y,box.width,box.height,hint);
+}
 void HudControl::choice(Canvas& c, std::string_view text, bool highlighted) const {
     button(c,text);
     if (highlighted) c.rect(box.x,box.y+2,3,box.height-4,accent);

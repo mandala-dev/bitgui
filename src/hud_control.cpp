@@ -8,10 +8,10 @@ constexpr Color panel{.09f,.12f,.16f,.94f}, ink{.85f,.94f,.98f}, accent{.22f,.93
 constexpr int padding = 8;
 }
 void HudControl::background(Canvas& c) const { c.rect(box.x,box.y,box.width,box.height,panel); }
-bool HudControl::label(Canvas& c, std::string_view text, int center) const {
+bool HudControl::label(Canvas& c, std::string_view text, int center, bool accented) const {
     bool clipped;
     drawBdfLine(c,text,box.x+padding,box.x+box.width-padding,
-                center-(c.font().ascent-c.font().descent)/2,ink,&clipped);
+                center-(c.font().ascent-c.font().descent)/2,accented ? accent : ink,&clipped);
     return clipped;
 }
 void HudControl::button(Canvas& c, std::string_view text) const {
@@ -30,9 +30,19 @@ void HudControl::disclosure(Canvas& c, std::string_view text, std::string_view h
     }
     c.tooltip(box.x,box.y,box.width,box.height,hint);
 }
-void HudControl::choice(Canvas& c, std::string_view text, bool highlighted) const {
-    button(c,text);
+void HudControl::choice(Canvas& c, std::string_view text, bool highlighted, bool accented) const {
+    background(c);
+    const bool clipped = label(c,text,box.y+box.height/2,accented);
+    c.tooltip(box.x,box.y,box.width,box.height,clipped ? text : std::string_view{});
     if (highlighted) c.rect(box.x,box.y+2,3,box.height-4,accent);
+}
+void HudControl::closeButton(Canvas& c, std::string_view hint) const {
+    background(c);
+    const int x = box.x + box.width/2, y = box.y + box.height/2;
+    const int r = std::min(box.width,box.height)/6;
+    c.line(x-r,y-r,x+r,y+r,2,ink);
+    c.line(x-r,y+r,x+r,y-r,2,ink);
+    c.tooltip(box.x,box.y,box.width,box.height,hint);
 }
 void HudControl::toggle(Canvas& c, std::string_view text, bool on) const {
     button(c,text);

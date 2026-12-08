@@ -10,14 +10,15 @@ public:
     bool contains(int x, int y) const { return box.contains(x, y); }
     void button(Canvas& canvas, std::string_view label) const;
     void disclosure(Canvas& canvas, std::string_view text, std::string_view hint) const;
-    void choice(Canvas& canvas, std::string_view label, bool highlighted) const;
+    void choice(Canvas& canvas, std::string_view label, bool highlighted, bool accented = false) const;
+    void closeButton(Canvas& canvas, std::string_view hint) const;
     void toggle(Canvas& canvas, std::string_view label, bool on) const;
     void slider(Canvas& canvas, std::string_view label, int index, int count, std::string_view hint = {}) const;
     int sliderIndex(int x, int count) const;
 private:
     CalloutRow box;
     void background(Canvas& canvas) const;
-    bool label(Canvas& canvas, std::string_view text, int y) const;
+    bool label(Canvas& canvas, std::string_view text, int y, bool accented = false) const;
 };
 
 // Capture a primary pointer across a drag. A button activates on release

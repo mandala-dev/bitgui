@@ -186,6 +186,18 @@ void ViewportBar::draw(Canvas& c, bool select, Color accent, bool shift, bool la
     if(gamepad) caption(Button::gamepad,width-pitch,true);
 }
 
+void ViewportBarInput::observePen(const SDL_Event& event) {
+    if (event.type == SDL_EVENT_PEN_DOWN) {
+        // Android dispatches CANCEL and the replacement pen DOWN back-to-back.
+        if (canceledMode && event.common.timestamp - *canceledMode <= 150 * SDL_NS_PER_MS)
+            orbitPen = event.ptouch.which;
+        canceledMode.reset();
+    } else if ((event.type == SDL_EVENT_PEN_UP && event.ptouch.which == orbitPen) ||
+               (event.type == SDL_EVENT_PEN_PROXIMITY_OUT && event.pproximity.which == orbitPen)) {
+        orbitPen = 0;
+    }
+}
+
 std::optional<ViewportBarInput::Action> ViewportBarInput::update(const SDL_Event& event, const DisplaySpace& space,
                                                                  const ViewportBar& bar, int& x, int& y) {
     using Button = ViewportBar::Button;
@@ -207,6 +219,7 @@ std::optional<ViewportBarInput::Action> ViewportBarInput::update(const SDL_Event
         return Action::consumed;
     const auto now = event.common.timestamp;
     if (down) {
+        canceledMode.reset();
         if (press) press->used = true;
         if (hit && !press) press = Press{owner, *hit, now};
         if (hit != Button::mode) lastTap.reset();
@@ -216,6 +229,8 @@ std::optional<ViewportBarInput::Action> ViewportBarInput::update(const SDL_Event
     if (!up && event.type != SDL_EVENT_FINGER_CANCELED) return Action::consumed;
     const auto released = *press;
     press.reset();
+    if (event.type == SDL_EVENT_FINGER_CANCELED && released.button == Button::mode && latched)
+        canceledMode = now;
     if (up && !released.used && hit == released.button) {
         if (hit == Button::power) return Action::toggleControls;
         if (hit == Button::gamepad) return Action::toggleInteractive;

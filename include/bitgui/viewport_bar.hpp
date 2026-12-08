@@ -40,17 +40,20 @@ public:
     enum class Action { consumed, toggleControls, pick, focus, toggleInteractive, command };
     std::optional<Action> update(const SDL_Event& event, const DisplaySpace& space,
                                  const ViewportBar& bar, int& x, int& y);
+    // A separate stylus digitizer can cancel the touchscreen contact at pen-down.
+    void observePen(const SDL_Event& event);
     bool selecting() const { return latched != holdingMode(); }
-    bool holdingMode() const { return press && press->button == ViewportBar::Button::mode; }
+    bool holdingMode() const { return orbitPen || (press && press->button == ViewportBar::Button::mode); }
     bool permanentSelect() const { return latched; }
     bool extending() const { return shift; }
     void select(bool value) { latched = value; if (!value) shift = false; reset(); }
-    void reset() { press.reset(); lastTap.reset(); }
+    void reset() { press.reset(); lastTap.reset(); canceledMode.reset(); orbitPen = 0; }
 private:
     using Contact = std::pair<Uint64, Uint64>;
     struct Press { Contact owner; ViewportBar::Button button; Uint64 start; bool used = false; };
     std::optional<Press> press;
-    std::optional<Uint64> lastTap;
+    std::optional<Uint64> lastTap, canceledMode;
+    SDL_PenID orbitPen = 0;
     bool latched = false, shift = false;
 };
 }

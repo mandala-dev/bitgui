@@ -56,8 +56,8 @@ void ViewportBar::draw(Canvas& c, bool select, Color accent, bool shift, bool la
         static constexpr std::string_view names[]{"Controls","Pick / Orbit","Multi-select","Focus","Interactive","",
             "Move","Rotate","Scale","Transform","Undo","Redo","More","X axis","Y axis","Z axis","Confirm","Cancel",
             "Add key","Pause","Resume","Step","Restart","Keep","Discard","Save","Window","Previous camera","Cameras",
-            "Next camera","Bake","Edit vertices","Delete"};
-        static_assert(std::size(names)==size_t(Button::deleteObject)+1);
+            "Next camera","Bake","Edit vertices","Delete","Left","Up","Down","Right"};
+        static_assert(std::size(names)==size_t(Button::right)+1);
         auto name=names[size_t(button)];
         if (button==Button::mode) name=select?"Pick":"Orbit";
         if (button==Button::gamepad && interactive) name="Exit run";
@@ -144,6 +144,16 @@ void ViewportBar::draw(Canvas& c, bool select, Color accent, bool shift, bool la
         case Button::mode: icon(left,select ? pointer : orbit,accent); continue;
         case Button::shift: bitmap=multiSelect; break;
         case Button::focus: bitmap=focus; break;
+        case Button::left: bitmap=previous; break;
+        case Button::right: bitmap=next; break;
+        case Button::up: {
+            static constexpr unsigned up[]{0,0x20,0x70,0xf8,0x1fc,0x3fe,0x7ff,0,0,0,0};
+            bitmap=up; break;
+        }
+        case Button::down: {
+            static constexpr unsigned down[]{0,0,0,0,0x7ff,0x3fe,0x1fc,0xf8,0x70,0x20,0};
+            bitmap=down; break;
+        }
         case Button::move: bitmap=move; break;
         case Button::rotate: bitmap=rotate; break;
         case Button::scale: bitmap=scale; break;

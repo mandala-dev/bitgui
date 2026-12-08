@@ -2,6 +2,8 @@
 #include "bitgui/display_space.hpp"
 #include "bitgui/hud_control.hpp"
 #include "bitgui/viewport_bar.hpp"
+#include "bitgui/transform_gizmo.hpp"
+#include <cmath>
 #include <SDL3/SDL.h>
 #if BITGUI_GL_TARGET == 30
 #include <GLES3/gl3.h>
@@ -14,6 +16,21 @@
 
 static void check(bool ok, const char* message) {
     if (!ok) throw std::runtime_error(message);
+}
+
+static void checkGizmo() {
+    using namespace bitgui;
+    const std::array<GizmoPoint, 3> front{{{1, 0}, {0, 1}, {0, 0}}};
+    TransformGizmo combined({100, 100}, front, {true, true, true});
+    auto move = combined.pick({181, 100}, 6);
+    auto scale = combined.pick({136, 100}, 6);
+    auto rotate = combined.pick({139, 139}, 6);
+    check(move && move->mode == 'm' && move->axis == 'x', "move arrow in combined layout");
+    check(scale && scale->mode == 's' && scale->axis == 'x', "scale box in combined layout");
+    check(rotate && rotate->mode == 'r' && rotate->axis == 'z', "rotation ring in combined layout");
+    check(std::abs(rotate->rotationStep({139, 139}, {61, 139}) - 90) < .01f, "quarter turn");
+    TransformGizmo hidden({100, 100}, front, {false, false, false});
+    check(!hidden.pick({136, 100}, 11), "hidden gizmos must not intercept taps");
 }
 
 static void checkViewportBar() {
@@ -88,6 +105,7 @@ static void checkViewportBar() {
 
 int main(int argc, char** argv) try {
     checkViewportBar();
+    checkGizmo();
     check(argc == 2 || argc == 3, "expected BDF path");
 #if BITGUI_GL_TARGET == 30
     SDL_SetHint(SDL_HINT_OPENGL_ES_DRIVER, "1");

@@ -153,6 +153,18 @@ const BdfFont& Canvas::font() const { return impl->font; }
 
 void Canvas::setVerticalOrigin(int y) { impl->originY = y; }
 
+void Canvas::line(float x1,float y1,float x2,float y2,float thickness,Color color) {
+    const float length=std::hypot(x2-x1,y2-y1);
+    if(length<=0 || thickness<=0) return;
+    const float nx=(y1-y2)*thickness/(2*length), ny=(x2-x1)*thickness/(2*length);
+    const float u=.5f/impl->atlasWidth,v=.5f/impl->atlasHeight;
+    y1+=impl->originY;
+    y2+=impl->originY;
+    const Vertex a{x1+nx,y1+ny,u,v,color}, b{x1-nx,y1-ny,u,v,color};
+    const Vertex c{x2-nx,y2-ny,u,v,color}, d{x2+nx,y2+ny,u,v,color};
+    impl->vertices.insert(impl->vertices.end(),{a,b,c,a,c,d});
+}
+
 void Canvas::rect(int x, int y, int w, int h, Color color) {
     if (w <= 0 || h <= 0) return;
     float u = .5f / impl->atlasWidth, v = .5f / impl->atlasHeight;

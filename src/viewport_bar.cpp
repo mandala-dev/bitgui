@@ -208,26 +208,14 @@ std::optional<ViewportBarInput::Action> ViewportBarInput::update(const SDL_Event
     const auto now = event.common.timestamp;
     if (down) {
         if (press) press->used = true;
-        if (hit && !press) press = Press{owner, *hit, now, x, y};
+        if (hit && !press) press = Press{owner, *hit, now};
         if (hit != Button::mode) lastTap.reset();
         if (hit) return Action::consumed;
     }
     if (!press || press->owner != owner) return {};
-    if (!up && event.type != SDL_EVENT_FINGER_CANCELED) {
-        delta = {x - std::exchange(press->x, x), std::exchange(press->y, y) - y};
-        if (holdingMode() && latched && !press->used && (!hit || press->dragging) &&
-            (delta.first || delta.second)) {
-            press->dragging = true;
-            return Action::orbitDrag;
-        }
-        return Action::consumed;
-    }
+    if (!up && event.type != SDL_EVENT_FINGER_CANCELED) return Action::consumed;
     const auto released = *press;
     press.reset();
-    if (released.dragging) {
-        lastTap.reset();
-        return Action::orbitEnd;
-    }
     if (up && !released.used && hit == released.button) {
         if (hit == Button::power) return Action::toggleControls;
         if (hit == Button::gamepad) return Action::toggleInteractive;

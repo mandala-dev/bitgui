@@ -37,21 +37,18 @@ private:
 // Captures the bar contact independently so a second pointer can still pick.
 class ViewportBarInput {
 public:
-    enum class Action { consumed, toggleControls, pick, focus, toggleInteractive, command, orbitDrag, orbitEnd };
+    enum class Action { consumed, toggleControls, pick, focus, toggleInteractive, command };
     std::optional<Action> update(const SDL_Event& event, const DisplaySpace& space,
                                  const ViewportBar& bar, int& x, int& y);
     bool selecting() const { return latched != holdingMode(); }
     bool holdingMode() const { return press && press->button == ViewportBar::Button::mode; }
-    // Pixel movement in logical window units, positive down, for orbitDrag.
-    std::pair<int,int> orbitDelta() const { return delta; }
     bool permanentSelect() const { return latched; }
     bool extending() const { return shift; }
     void select(bool value) { latched = value; if (!value) shift = false; reset(); }
     void reset() { press.reset(); lastTap.reset(); }
 private:
     using Contact = std::pair<Uint64, Uint64>;
-    struct Press { Contact owner; ViewportBar::Button button; Uint64 start; int x, y; bool used = false, dragging = false; };
-    std::pair<int,int> delta{};
+    struct Press { Contact owner; ViewportBar::Button button; Uint64 start; bool used = false; };
     std::optional<Press> press;
     std::optional<Uint64> lastTap;
     bool latched = false, shift = false;

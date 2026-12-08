@@ -102,9 +102,8 @@ static void checkViewportBar() {
     check(input.selecting() && input.extending(), "hold changed latched selection");
     touch(SDL_EVENT_FINGER_UP, 2, .5f, .5f);
     pressMode();
-    check(touch(SDL_EVENT_FINGER_MOTION, 1, .5f, .5f) == Action::orbitDrag, "drag from Select should orbit");
-    check(input.orbitDelta().first > 0 && input.orbitDelta().second < 0, "wrong orbit direction");
-    check(touch(SDL_EVENT_FINGER_UP, 1, .5f, .5f) == Action::orbitEnd, "orbit release should finish without picking");
+    check(touch(SDL_EVENT_FINGER_MOTION, 1, .5f, .5f) == Action::consumed, "modifier finger should not navigate");
+    check(touch(SDL_EVENT_FINGER_UP, 1, .5f, .5f) == Action::consumed, "orbit release should not pick");
     touch(SDL_EVENT_FINGER_DOWN, 1, .42f, .9f);
     check(touch(SDL_EVENT_FINGER_UP, 1, .42f, .9f) == Action::focus, "focus in Select");
     pressMode(); liftMode(); pressMode(); liftMode();

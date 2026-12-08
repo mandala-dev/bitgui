@@ -135,6 +135,16 @@ static void checkViewportBar() {
     pen.ptouch.timestamp = now + SDL_NS_PER_SECOND;
     input.observePen(pen);
     check(input.selecting(), "unrelated pen stroke inherited an old cancellation");
+    input.focusDoubleTap = true;
+    auto tapFocus = [&] {
+        touch(SDL_EVENT_FINGER_DOWN, 1, .42f, .9f);
+        return touch(SDL_EVENT_FINGER_UP, 1, .42f, .9f);
+    };
+    check(tapFocus() == Action::consumed && !input.takeFocus(now), "first focus tap moved view immediately");
+    check(tapFocus() == Action::clearSelection, "double focus tap should deselect");
+    check(!input.takeFocus(now + SDL_NS_PER_SECOND), "double tap also framed selection");
+    tapFocus();
+    check(input.takeFocus(now + SDL_NS_PER_SECOND), "single focus tap failed to frame");
     using Button = bitgui::ViewportBar::Button;
     bitgui::ViewportBar tools(5 * 48, 200, true);
     check(tools.availableSlots() == 1, "right gamepad needs its own slot");

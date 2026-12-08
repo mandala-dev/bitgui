@@ -186,6 +186,12 @@ void ViewportBar::draw(Canvas& c, bool select, Color accent, bool shift, bool la
     if(gamepad) caption(Button::gamepad,width-pitch,true);
 }
 
+bool ViewportBarInput::takeFocus(Uint64 now) {
+    if (!focusDeadline || now < *focusDeadline) return false;
+    focusDeadline.reset();
+    return true;
+}
+
 void ViewportBarInput::observePen(const SDL_Event& event) {
     if (event.type == SDL_EVENT_PEN_DOWN) {
         // Android dispatches CANCEL and the replacement pen DOWN back-to-back.
@@ -222,6 +228,7 @@ std::optional<ViewportBarInput::Action> ViewportBarInput::update(const SDL_Event
         canceledMode.reset();
         if (press) press->used = true;
         if (hit && !press) press = Press{owner, *hit, now};
+        if (hit != Button::focus || (press && press->used)) focusDeadline.reset();
         if (hit != Button::mode) lastTap.reset();
         if (hit) return Action::consumed;
     }
@@ -234,7 +241,15 @@ std::optional<ViewportBarInput::Action> ViewportBarInput::update(const SDL_Event
     if (up && !released.used && hit == released.button) {
         if (hit == Button::power) return Action::toggleControls;
         if (hit == Button::gamepad) return Action::toggleInteractive;
-        if (hit == Button::focus) return Action::focus;
+        if (hit == Button::focus) {
+            if (!focusDoubleTap) return Action::focus;
+            if (focusDeadline && now < *focusDeadline) {
+                focusDeadline.reset();
+                return Action::clearSelection;
+            }
+            focusDeadline = now + 350 * SDL_NS_PER_MS;
+            return Action::consumed;
+        }
         if (hit == Button::shift && latched) shift = !shift;
         if (hit && *hit > Button::background) return Action::command;
     }

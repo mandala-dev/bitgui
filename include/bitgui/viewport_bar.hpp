@@ -37,7 +37,10 @@ private:
 // Captures the bar contact independently so a second pointer can still pick.
 class ViewportBarInput {
 public:
-    enum class Action { consumed, toggleControls, pick, focus, toggleInteractive, command };
+    enum class Action { consumed, toggleControls, pick, focus, toggleInteractive, command, clearSelection };
+    // Opt in to double-tap deselection. Poll takeFocus() for the deferred single tap.
+    bool focusDoubleTap = false;
+    bool takeFocus(Uint64 now);
     std::optional<Action> update(const SDL_Event& event, const DisplaySpace& space,
                                  const ViewportBar& bar, int& x, int& y);
     // A separate stylus digitizer can cancel the touchscreen contact at pen-down.
@@ -47,12 +50,12 @@ public:
     bool permanentSelect() const { return latched; }
     bool extending() const { return shift; }
     void select(bool value) { latched = value; if (!value) shift = false; reset(); }
-    void reset() { press.reset(); lastTap.reset(); canceledMode.reset(); modifierPen = 0; }
+    void reset() { press.reset(); focusDeadline.reset(); lastTap.reset(); canceledMode.reset(); modifierPen = 0; }
 private:
     using Contact = std::pair<Uint64, Uint64>;
     struct Press { Contact owner; ViewportBar::Button button; Uint64 start; bool used = false; };
     std::optional<Press> press;
-    std::optional<Uint64> lastTap, canceledMode;
+    std::optional<Uint64> lastTap, canceledMode, focusDeadline;
     SDL_PenID modifierPen = 0;
     bool latched = false, shift = false;
 };

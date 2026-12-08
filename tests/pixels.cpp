@@ -95,6 +95,16 @@ static void checkViewportBar() {
     touch(SDL_EVENT_FINGER_DOWN, 1, .30f, .9f);
     touch(SDL_EVENT_FINGER_UP, 1, .30f, .9f);
     check(input.extending(), "Shift failed to latch in Select");
+    pressMode();
+    check(!input.selecting(), "hold in Select should orbit");
+    check(!touch(SDL_EVENT_FINGER_DOWN, 2, .5f, .5f), "bar captured the orbit finger");
+    liftMode();
+    check(input.selecting() && input.extending(), "hold changed latched selection");
+    touch(SDL_EVENT_FINGER_UP, 2, .5f, .5f);
+    pressMode();
+    check(touch(SDL_EVENT_FINGER_MOTION, 1, .5f, .5f) == Action::orbitDrag, "drag from Select should orbit");
+    check(input.orbitDelta().first > 0 && input.orbitDelta().second < 0, "wrong orbit direction");
+    check(touch(SDL_EVENT_FINGER_UP, 1, .5f, .5f) == Action::orbitEnd, "orbit release should finish without picking");
     touch(SDL_EVENT_FINGER_DOWN, 1, .42f, .9f);
     check(touch(SDL_EVENT_FINGER_UP, 1, .42f, .9f) == Action::focus, "focus in Select");
     pressMode(); liftMode(); pressMode(); liftMode();

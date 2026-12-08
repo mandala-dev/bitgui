@@ -190,11 +190,11 @@ void ViewportBarInput::observePen(const SDL_Event& event) {
     if (event.type == SDL_EVENT_PEN_DOWN) {
         // Android dispatches CANCEL and the replacement pen DOWN back-to-back.
         if (canceledMode && event.common.timestamp - *canceledMode <= 150 * SDL_NS_PER_MS)
-            orbitPen = event.ptouch.which;
+            modifierPen = event.ptouch.which;
         canceledMode.reset();
-    } else if ((event.type == SDL_EVENT_PEN_UP && event.ptouch.which == orbitPen) ||
-               (event.type == SDL_EVENT_PEN_PROXIMITY_OUT && event.pproximity.which == orbitPen)) {
-        orbitPen = 0;
+    } else if ((event.type == SDL_EVENT_PEN_UP && event.ptouch.which == modifierPen) ||
+               (event.type == SDL_EVENT_PEN_PROXIMITY_OUT && event.pproximity.which == modifierPen)) {
+        modifierPen = 0;
     }
 }
 
@@ -229,7 +229,7 @@ std::optional<ViewportBarInput::Action> ViewportBarInput::update(const SDL_Event
     if (!up && event.type != SDL_EVENT_FINGER_CANCELED) return Action::consumed;
     const auto released = *press;
     press.reset();
-    if (event.type == SDL_EVENT_FINGER_CANCELED && released.button == Button::mode && latched)
+    if (event.type == SDL_EVENT_FINGER_CANCELED && released.button == Button::mode)
         canceledMode = now;
     if (up && !released.used && hit == released.button) {
         if (hit == Button::power) return Action::toggleControls;

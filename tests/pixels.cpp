@@ -115,18 +115,20 @@ static void checkViewportBar() {
     pressMode();
     touch(SDL_EVENT_FINGER_CANCELED, 1, .5f, .5f);
     check(!input.selecting(), "canceled press stayed active");
-    input.select(true);
-    pressMode();
-    touch(SDL_EVENT_FINGER_CANCELED, 1, .18f, .9f);
     SDL_Event pen{};
-    pen.type = SDL_EVENT_PEN_DOWN;
     pen.ptouch.which = 4;
-    pen.ptouch.timestamp = now + SDL_NS_PER_MS;
-    input.observePen(pen);
-    check(!input.selecting(), "pen takeover lost temporary Orbit");
-    pen.type = SDL_EVENT_PEN_UP;
-    input.observePen(pen);
-    check(input.selecting(), "pen takeover survived stroke end");
+    for (bool select : {false, true}) {
+        input.select(select);
+        pressMode();
+        touch(SDL_EVENT_FINGER_CANCELED, 1, .18f, .9f);
+        pen.type = SDL_EVENT_PEN_DOWN;
+        pen.ptouch.timestamp = now + SDL_NS_PER_MS;
+        input.observePen(pen);
+        check(input.selecting() != select, "pen takeover lost temporary mode");
+        pen.type = SDL_EVENT_PEN_UP;
+        input.observePen(pen);
+        check(input.selecting() == select, "pen takeover survived stroke end");
+    }
     pressMode();
     touch(SDL_EVENT_FINGER_CANCELED, 1, .18f, .9f);
     pen.type = SDL_EVENT_PEN_DOWN;

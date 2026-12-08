@@ -43,17 +43,17 @@ public:
     // A separate stylus digitizer can cancel the touchscreen contact at pen-down.
     void observePen(const SDL_Event& event);
     bool selecting() const { return latched != holdingMode(); }
-    bool holdingMode() const { return orbitPen || (press && press->button == ViewportBar::Button::mode); }
+    bool holdingMode() const { return modifierPen || (press && press->button == ViewportBar::Button::mode); }
     bool permanentSelect() const { return latched; }
     bool extending() const { return shift; }
     void select(bool value) { latched = value; if (!value) shift = false; reset(); }
-    void reset() { press.reset(); lastTap.reset(); canceledMode.reset(); orbitPen = 0; }
+    void reset() { press.reset(); lastTap.reset(); canceledMode.reset(); modifierPen = 0; }
 private:
     using Contact = std::pair<Uint64, Uint64>;
     struct Press { Contact owner; ViewportBar::Button button; Uint64 start; bool used = false; };
     std::optional<Press> press;
     std::optional<Uint64> lastTap, canceledMode;
-    SDL_PenID orbitPen = 0;
+    SDL_PenID modifierPen = 0;
     bool latched = false, shift = false;
 };
 }

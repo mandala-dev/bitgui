@@ -26,6 +26,7 @@ private:
 
     std::string text;
     std::vector<std::string_view> lines;
+    std::uint64_t wrappedFontId = 0;
     int columns = 0, first = 0, page = 1;
     int panelBottom = 0;
     float wheelRows = 0;

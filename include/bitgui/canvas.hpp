@@ -1,5 +1,6 @@
 #pragma once
 #include "bdf_font.hpp"
+#include <cstdint>
 #include <memory>
 #include <string_view>
 
@@ -14,6 +15,7 @@ public:
     explicit Canvas(BdfFont font);
     ~Canvas();
     const BdfFont& font() const;
+    std::uint64_t fontId() const;
     Tooltips* setTooltips(Tooltips* tips);
     void tooltip(int x,int y,int width,int height,std::string_view text);
     void strokeTooltip(float ax,float ay,float bx,float by,float radius,std::string_view text);

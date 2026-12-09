@@ -7,6 +7,7 @@
 #include <string_view>
 
 namespace bitgui {
+int measureBdfLine(const BdfFont& font, std::string_view text);
 int drawBdfLine(Canvas& canvas, std::string_view text, int x, int right, int baseline, Color color, bool* clipped = nullptr);
 
 enum class CalloutAnchor { left, center, right };

@@ -83,8 +83,7 @@ void ViewportBar::draw(Canvas& c, bool select, Color accent, bool labels, Help (
         if(!enabled) c.tooltip(left,0,pitch,size,std::string(hint)+" (unavailable)");
         else c.tooltip(left,0,pitch,size,labels && hint == name ? std::string_view{} : hint);
         if (!labels) return;
-        int advance=0;
-        for(char ch:name) if(auto g=c.font().find(ch)) advance+=g->advance;
+        const int advance = measureBdfLine(c.font(), name);
         const int w=std::min(width,advance+8), x=std::clamp(left+(pitch-w)/2,0,width-w);
         size_t row=0;
         while(row<rowEnds.size() && rowEnds[row]>x) ++row;
@@ -210,8 +209,7 @@ void ViewportBar::draw(Canvas& c, bool select, Color accent, bool labels, Help (
         if (bitmap) icon(left,bitmap,ink);
         else {
             const auto& font=c.font();
-            int advance=0;
-            for (char ch : text) if (auto glyph=font.find(ch)) advance+=glyph->advance;
+            const int advance = measureBdfLine(font, text);
             drawBdfLine(c,text,left+std::max(1,(pitch-advance)/2),left+pitch,
                         (size-font.ascent+font.descent)/2,ink);
         }

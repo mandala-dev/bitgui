@@ -3,6 +3,7 @@
 #include "bitgui/hud_control.hpp"
 #include "bitgui/viewport_bar.hpp"
 #include "bitgui/tooltips.hpp"
+#include "bitgui/text_panel.hpp"
 #include "bitgui/transform_gizmo.hpp"
 #include <cmath>
 #include <SDL3/SDL.h>
@@ -177,6 +178,17 @@ int main(int argc, char** argv) try {
     {
         bitgui::Canvas canvas(bitgui::BdfFont::load(argv[1]));
         checkTooltips(canvas);
+        check(bitgui::measureBdfLine(canvas.font(), u8"gé") == 8, "UTF-8 caption width");
+        bitgui::TextPanel notes("gggggggggggg");
+        notes.draw(canvas, 100, 200);
+        const int before = notes.bottom();
+        auto wider = bitgui::BdfFont::load(argv[1]);
+        wider.glyphs.at('g').advance = 10;
+        bitgui::Canvas wideCanvas(std::move(wider));
+        notes.draw(wideCanvas, 100, 200);
+        check(notes.bottom() < before, "notes should rewrap when font advances change");
+        bitgui::DisplaySpace notesSpace{100,200,100,200,100,200};
+        canvas.flush(notesSpace);
         for (int scale : {1, 2}) {
             int side = 32 * scale;
             bitgui::DisplaySpace space{side,side,side,side,32,32};

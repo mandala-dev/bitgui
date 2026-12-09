@@ -3,6 +3,7 @@
 #include "bitgui/display_space.hpp"
 #include "gl.hpp"
 
+#include <atomic>
 #include <cmath>
 #include <cstddef>
 
@@ -40,6 +41,8 @@ struct Tile { int x, y; };
 }
 
 struct Canvas::Impl {
+    inline static std::atomic<std::uint64_t> nextFontId{1};
+    const std::uint64_t fontId = nextFontId.fetch_add(1, std::memory_order_relaxed);
     explicit Impl(BdfFont value) : font(std::move(value)) {}
     BdfFont font;
     Shaders gl;
@@ -151,6 +154,7 @@ struct Canvas::Impl {
 
 Canvas::Canvas(BdfFont font) : impl(std::make_unique<Impl>(std::move(font))) { impl->init(); }
 Canvas::~Canvas() = default;
+std::uint64_t Canvas::fontId() const { return impl->fontId; }
 const BdfFont& Canvas::font() const { return impl->font; }
 
 Tooltips* Canvas::setTooltips(Tooltips* tips) {

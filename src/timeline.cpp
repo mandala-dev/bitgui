@@ -29,13 +29,6 @@ int renderMarkerX(const TimelineScale& scale, int firstFrame, int lastFrame, boo
 }
 
 namespace {
-int labelWidth(const bitgui::BdfFont& font, std::string_view label) {
-    int width = 0;
-    for (unsigned char c : label)
-        if (const auto* glyph = font.find(c)) width += glyph->advance;
-    return width;
-}
-
 int frameTickStep(const TimelineScale& scale, int spacing) {
     const double minimum = spacing * scale.span / std::max(1, scale.right - scale.left);
     int power = 1;
@@ -127,7 +120,7 @@ void drawTimeline(const TimelineScale& scale, int width, int bar, int start,
             rect(x, footer ? -3 : bar / 2 - 5, 1, footer ? 4 : 12);
             if (footer && !font.glyphs.empty()) {
                 const auto label = std::to_string(tick);
-                const int labelPixels = labelWidth(font, label);
+                const int labelPixels = measureBdfLine(font, label);
                 if (labelPixels > width - left) continue;
                 int pen = std::clamp(x - labelPixels / 2, left, width - labelPixels);
                 drawBdfLine(canvas, label, pen, width, 2, {.73f, .81f, .87f});

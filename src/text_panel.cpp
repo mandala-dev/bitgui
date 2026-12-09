@@ -84,7 +84,10 @@ void TextPanel::draw(bitgui::Canvas& canvas, int width, int height) {
     const int usable = height * 2 / 3 - 2 * padding;
     panelBottom = height;
     if (textWidth < 1 || lineHeight < 1 || usable < lineHeight) return;
-    if (columns != textWidth) wrap(font, textWidth);
+    if (columns != textWidth || wrappedFontId != canvas.fontId()) {
+        wrap(font, textWidth);
+        wrappedFontId = canvas.fontId();
+    }
     page = std::min(static_cast<int>(lines.size()), usable / lineHeight);
     scroll(0);
     const int panelHeight = 2 * padding + page * lineHeight;

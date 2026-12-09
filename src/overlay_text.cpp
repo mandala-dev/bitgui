@@ -4,26 +4,44 @@
 
 
 #include <algorithm>
+#include <limits>
 #include <vector>
 
 namespace bitgui {
 
-int drawBdfLine(Canvas& canvas, std::string_view text, int x, int right, int baseline, Color color, bool* clipped) {
-    const auto& font = canvas.font();
+namespace {
+template<class Visit>
+int layoutBdfLine(const BdfFont& font, std::string_view text, int x, int right, bool* clipped, Visit visit) {
     if (clipped) *clipped = false;
     const char* utf8 = text.data();
     size_t remaining = text.size();
     while (remaining) {
         const auto* glyph = font.find(SDL_StepUTF8(&utf8, &remaining));
         if (!glyph) continue;
-        if (x + std::max(glyph->advance, glyph->x + glyph->width) > right) {
+        if (static_cast<std::int64_t>(x) + std::max(glyph->advance, glyph->x + glyph->width) > right) {
             if (clipped) *clipped = true;
             break;
         }
-        canvas.glyph(*glyph, x, baseline, color);
+        visit(*glyph, x);
         x += glyph->advance;
     }
     return x;
+}
+
+} // namespace
+
+int measureBdfLine(const BdfFont& font, std::string_view text) {
+    int width = 0;
+    layoutBdfLine(font, text, 0, std::numeric_limits<int>::max(), nullptr, [&](const BdfGlyph& g, int x) {
+        width = std::max(width, x + std::max(g.advance, g.x + g.width));
+    });
+    return width;
+}
+
+int drawBdfLine(Canvas& canvas, std::string_view text, int x, int right, int baseline, Color color, bool* clipped) {
+    return layoutBdfLine(canvas.font(), text, x, right, clipped, [&](const BdfGlyph& g, int pen) {
+        canvas.glyph(g, pen, baseline, color);
+    });
 }
 
 int drawCalloutColumn(Canvas& canvas, std::initializer_list<std::string_view> lines,

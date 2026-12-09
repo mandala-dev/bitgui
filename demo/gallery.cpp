@@ -176,6 +176,7 @@ struct Gallery {
         ViewportBar b(w, h, chrome);
         if (chrome) {
             const bool changed = !reference.matches(signal());
+            b.append(Button::zoomExtents);
             b.append(Button::save, true, changed, changed);
             b.append(Button::window, false, true, displayMenu);
             b.append(Button::more);
@@ -250,6 +251,7 @@ struct Gallery {
             case Button::gamepad:return {"Transport","Play or pause the signal (Space)"};
             case Button::save:return {"Capture","Capture reference trace (S)"};
             case Button::more:return {"Parameters","Oscillator parameters (F2)"};
+            case Button::zoomExtents:return {"Zoom extents","Fit the whole timeline"};
             case Button::focus:return {"Reset view","Reset timeline view"};
             default:return {};
             }
@@ -490,7 +492,9 @@ struct Gallery {
                 } else if (wasPicking != barInput.selecting()) {
                     tool = barInput.selecting() ? NavigationTool::select : NavigationTool::orbit;
                 } else if (*action == A::command) {
-                    if (layout.hit(x, y) == Button::save)
+                    if (layout.hit(x, y) == Button::zoomExtents)
+                        view = {};
+                    else if (layout.hit(x, y) == Button::save)
                         reference = signal();
                     else if (layout.hit(x, y) == Button::window)
                         displayMenu = !displayMenu;

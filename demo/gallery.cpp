@@ -88,7 +88,7 @@ struct Gallery {
     TextPanel help{"BitGUI  /  Field notes\n\n"
                    "The scope is drawn with the same bitmap canvas as the controls.\n"
                    "Choose a waveform, change its gain, or rename the signal.\n"
-                   "Double-tap the bottom mode button to latch Select.\n\n"
+                   "Tap the bottom mode button to switch between Pick and Orbit.\n\n"
                    "The floppy (S) captures the trace as a session reference.\n"
                    "The window button opens reference (V) and compact toolbar (C) toggles.\n\n"
                    "Transport\nSpace starts playback. Drag the ruler to seek.\n"
@@ -173,7 +173,7 @@ struct Gallery {
         return HudControl({right, top - 44 * (1 + int(id)), 150, 40});
     }
     ViewportBar bar(int w, int h) const {
-        ViewportBar b(w, h, chrome, barInput.permanentSelect());
+        ViewportBar b(w, h, chrome);
         if (chrome) {
             const bool changed = !reference.matches(signal());
             b.append(Button::save, true, changed, changed);
@@ -244,8 +244,9 @@ struct Gallery {
             drawKeyDiamond(ui, scale, 1, tracks, k, amber);
         drawTimelinePlayhead(ui, scale, frame, tracks);
         ui.setVerticalOrigin(0);
-        bar(w, h).draw(ui, barInput.selecting(), accent, barInput.extending(),controlLabels,[](Button b)->ViewportBar::Help {
+        bar(w, h).draw(ui, barInput.selecting(), accent, controlLabels,[](Button b)->ViewportBar::Help {
             switch(b){
+            case Button::mode:return {{}, "Tap to switch between Pick and Orbit"};
             case Button::gamepad:return {"Transport","Play or pause the signal (Space)"};
             case Button::save:return {"Capture","Capture reference trace (S)"};
             case Button::more:return {"Parameters","Oscillator parameters (F2)"};
@@ -405,6 +406,7 @@ struct Gallery {
         else if (k == SDLK_C) {
             compactTools = !compactTools;
             tool = NavigationTool::select;
+            barInput.select(true);
         } else if (k == SDLK_G)
             grid = !grid;
         else if (k == SDLK_W)
@@ -475,6 +477,7 @@ struct Gallery {
         }
         if (page == scope && !choosingWave && !editing) {
             auto layout = bar(w, h);
+            const bool wasPicking = barInput.selecting();
             if (auto action = barInput.update(e, s, layout, x, y)) {
                 using A = ViewportBarInput::Action;
                 if (*action == A::toggleControls)
@@ -484,9 +487,9 @@ struct Gallery {
                 else if (*action == A::focus) {
                     view = {};
                     frame = 36;
-                } else if (*action == A::pick)
-                    frame = scale.frameAt(x);
-                else if (*action == A::command) {
+                } else if (wasPicking != barInput.selecting()) {
+                    tool = barInput.selecting() ? NavigationTool::select : NavigationTool::orbit;
+                } else if (*action == A::command) {
                     if (layout.hit(x, y) == Button::save)
                         reference = signal();
                     else if (layout.hit(x, y) == Button::window)
@@ -546,6 +549,7 @@ struct Gallery {
                 if (a->target == Control::compact) {
                     compactTools = !compactTools;
                     tool = NavigationTool::select;
+                    barInput.select(true);
                 }
                 if (a->target == Control::grid)
                     grid = !grid;

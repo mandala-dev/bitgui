@@ -3,13 +3,12 @@
 #include "bitgui/overlay_text.hpp"
 
 namespace bitgui {
-ViewportBar::ViewportBar(int width, int available, bool visible, bool permanentSelect, bool interactive, int minimumSlots)
+ViewportBar::ViewportBar(int width, int available, bool visible, bool interactive, int minimumSlots)
     : width(width), size(height(available)), pitch(std::min(size, std::max(1, width / std::max(1, minimumSlots)))), visible(visible), interactive(interactive), gamepad(visible || interactive) {
     if (!interactive) {
         append(Button::power);
         if (visible) {
             append(Button::mode, true);
-            if (permanentSelect) append(Button::shift);
             append(Button::focus);
         }
     }
@@ -47,13 +46,13 @@ std::optional<ViewportBar::Button> ViewportBar::hit(int x, int y) const {
     return {};
 }
 
-void ViewportBar::draw(Canvas& c, bool select, Color accent, bool shift, bool labels, Help (*describe)(Button)) const {
+void ViewportBar::draw(Canvas& c, bool select, Color accent, bool labels, Help (*describe)(Button)) const {
     if (!size) return;
     const Color plate{.09f,.12f,.16f,.74f}, idle{.8f,.83f,.85f}, line{.5f,.56f,.6f,.8f};
     if (count) c.rect(0,0,visible ? width : pitch,size,plate);
     std::vector<int> rowEnds;
     auto caption = [&](Button button, int left, bool enabled) {
-        static constexpr std::string_view names[]{"Controls","Pick / Orbit","Multi-select","Focus","Interactive","",
+        static constexpr std::string_view names[]{"Controls","Pick / Orbit","Focus","Interactive","",
             "Move","Rotate","Scale","Transform","Undo","Redo","More","X axis","Y axis","Z axis","Confirm","Cancel",
             "Add key","Pause","Resume","Step","Restart","Keep","Discard","Save","Window","Previous camera","Cameras",
             "Next camera","Bake","Edit vertices","Delete","Left","Up","Down","Right","Project","Object","Physics","Recording"};
@@ -104,7 +103,6 @@ void ViewportBar::draw(Canvas& c, bool select, Color accent, bool shift, bool la
     constexpr unsigned power[]{0x020,0x020,0x124,0x222,0x421,0x421,0x401,0x202,0x104,0x0f8,0};
     constexpr unsigned pointer[]{0x400,0x600,0x700,0x780,0x7c0,0x7e0,0x7f0,0x780,0x4c0,0x060,0x030};
     constexpr unsigned orbit[]{0,0x008,0x1fc,0x30e,0x603,0x431,0x603,0x386,0x1fc,0,0};
-    constexpr unsigned multiSelect[]{0x7f0,0x410,0x410,0x410,0x47f,0x441,0x7c1,0x041,0x041,0x041,0x07f};
     constexpr unsigned focus[]{0x707,0x401,0x401,0,0x020,0x070,0x020,0,0x401,0x401,0x707};
     auto icon = [&](int left,const unsigned* rows, Color color) {
         const int unit=std::max(1,pitch/19), margin=(size-11*unit)/2;
@@ -138,7 +136,7 @@ void ViewportBar::draw(Canvas& c, bool select, Color accent, bool shift, bool la
         const auto& slot = slots[i];
         const int left = i*pitch;
         if (slot.divider) c.rect(left,size/5,1,size*3/5,line);
-        const bool active = slot.active || (slot.button == Button::shift && shift);
+        const bool active = slot.active;
         const Color ink = !slot.enabled ? Color{.39f,.42f,.45f} : active ? accent : idle;
         if (active) c.rect(left,0,pitch,std::max(2,size/16),accent);
         const unsigned* bitmap = nullptr;
@@ -146,7 +144,6 @@ void ViewportBar::draw(Canvas& c, bool select, Color accent, bool shift, bool la
         switch (slot.button) {
         case Button::power: icon(left,power,visible ? accent : idle); continue;
         case Button::mode: icon(left,select ? pointer : orbit,accent); continue;
-        case Button::shift: bitmap=multiSelect; break;
         case Button::focus: bitmap=focus; break;
         case Button::left: bitmap=previous; break;
         case Button::right: bitmap=next; break;
@@ -210,18 +207,6 @@ bool ViewportBarInput::takeFocus(Uint64 now) {
     return true;
 }
 
-void ViewportBarInput::observePen(const SDL_Event& event) {
-    if (event.type == SDL_EVENT_PEN_DOWN) {
-        // Android dispatches CANCEL and the replacement pen DOWN back-to-back.
-        if (canceledMode && event.common.timestamp - *canceledMode <= 150 * SDL_NS_PER_MS)
-            modifierPen = event.ptouch.which;
-        canceledMode.reset();
-    } else if ((event.type == SDL_EVENT_PEN_UP && event.ptouch.which == modifierPen) ||
-               (event.type == SDL_EVENT_PEN_PROXIMITY_OUT && event.pproximity.which == modifierPen)) {
-        modifierPen = 0;
-    }
-}
-
 std::optional<ViewportBarInput::Action> ViewportBarInput::update(const SDL_Event& event, const DisplaySpace& space,
                                                                  const ViewportBar& bar, int& x, int& y) {
     using Button = ViewportBar::Button;
@@ -243,19 +228,15 @@ std::optional<ViewportBarInput::Action> ViewportBarInput::update(const SDL_Event
         return Action::consumed;
     const auto now = event.common.timestamp;
     if (down) {
-        canceledMode.reset();
         if (press) press->used = true;
-        if (hit && !press) press = Press{owner, *hit, now};
+        if (hit && !press) press = Press{owner, *hit};
         if (hit != Button::focus || (press && press->used)) focusDeadline.reset();
-        if (hit != Button::mode) lastTap.reset();
         if (hit) return Action::consumed;
     }
     if (!press || press->owner != owner) return {};
     if (!up && event.type != SDL_EVENT_FINGER_CANCELED) return Action::consumed;
     const auto released = *press;
     press.reset();
-    if (event.type == SDL_EVENT_FINGER_CANCELED && released.button == Button::mode)
-        canceledMode = now;
     if (up && !released.used && hit == released.button) {
         if (hit == Button::power) return Action::toggleControls;
         if (hit == Button::gamepad) return Action::toggleInteractive;
@@ -268,21 +249,9 @@ std::optional<ViewportBarInput::Action> ViewportBarInput::update(const SDL_Event
             focusDeadline = now + 350 * SDL_NS_PER_MS;
             return Action::consumed;
         }
-        if (hit == Button::shift && latched) shift = !shift;
+        if (hit == Button::mode) pickMode = !pickMode;
         if (hit && *hit > Button::background) return Action::command;
     }
-    if (up && released.button == Button::mode && !released.used) {
-        constexpr Uint64 interval = 500 * SDL_NS_PER_MS;
-        if (hit == Button::mode && now - released.start < interval) {
-            if (lastTap && now - *lastTap < interval) {
-                select(!latched);
-            } else lastTap = now;
-            return Action::consumed;
-        }
-        lastTap.reset();
-        if (!hit && !latched) return Action::pick;
-    }
-    lastTap.reset();
     return Action::consumed;
 }
 }

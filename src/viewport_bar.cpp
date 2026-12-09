@@ -101,7 +101,7 @@ void ViewportBar::draw(Canvas& c, bool select, Color accent, bool labels, Help (
         c.rect(width-pitch,size/5,1,size*3/5,line);
     }
     constexpr unsigned power[]{0x020,0x020,0x124,0x222,0x421,0x421,0x401,0x202,0x104,0x0f8,0};
-    constexpr unsigned pointer[]{0x400,0x600,0x700,0x780,0x7c0,0x7e0,0x7f0,0x780,0x4c0,0x060,0x030};
+    constexpr unsigned multiSelect[]{0x7f0,0x410,0x410,0x410,0x47f,0x441,0x7c1,0x041,0x041,0x041,0x07f};
     constexpr unsigned orbit[]{0,0x008,0x1fc,0x30e,0x603,0x431,0x603,0x386,0x1fc,0,0};
     constexpr unsigned focus[]{0x707,0x401,0x401,0,0x020,0x070,0x020,0,0x401,0x401,0x707};
     auto icon = [&](int left,const unsigned* rows, Color color) {
@@ -143,7 +143,7 @@ void ViewportBar::draw(Canvas& c, bool select, Color accent, bool labels, Help (
         std::string_view text;
         switch (slot.button) {
         case Button::power: icon(left,power,visible ? accent : idle); continue;
-        case Button::mode: icon(left,select ? pointer : orbit,accent); continue;
+        case Button::mode: icon(left,select ? multiSelect : orbit,accent); continue;
         case Button::focus: bitmap=focus; break;
         case Button::left: bitmap=previous; break;
         case Button::right: bitmap=next; break;

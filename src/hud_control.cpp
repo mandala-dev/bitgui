@@ -44,8 +44,10 @@ void HudControl::closeButton(Canvas& c, std::string_view hint) const {
     c.line(x-r,y+r,x+r,y-r,2,ink);
     c.tooltip(box.x,box.y,box.width,box.height,hint);
 }
-void HudControl::toggle(Canvas& c, std::string_view text, bool on) const {
-    button(c,text);
+void HudControl::toggle(Canvas& c, std::string_view text, bool on, std::string_view hint) const {
+    background(c);
+    const bool clipped = label(c,text,box.y+box.height/2);
+    c.tooltip(box.x,box.y,box.width,box.height,hint.empty() && clipped ? text : hint);
     const int x=box.x+box.width-28, y=box.y+box.height/2;
     c.rect(x,y-4,20,8,on ? accent : track);
     c.rect(x+(on ? 12 : 0),y-6,8,12,ink);

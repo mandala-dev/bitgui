@@ -15,7 +15,7 @@ ViewportBar::ViewportBar(int width, int available, bool visible, bool interactiv
 }
 
 void ViewportBar::clearTools(bool showGamepad) {
-    count = 0;
+    count = trailing = 0;
     gamepad = visible && showGamepad;
     append(Button::power);
 }
@@ -25,23 +25,40 @@ int ViewportBar::availableSlots() const {
 }
 
 void ViewportBar::append(Button button, bool divider, bool enabled, bool active) {
-    if (availableSlots()) slots[count++] = {button, divider, enabled, active};
+    if (!availableSlots()) return;
+    auto first = slots.begin() + count - trailing;
+    std::move_backward(first, slots.begin() + count, slots.begin() + count + 1);
+    *first = {button, divider, enabled, active};
+    ++count;
+}
+
+void ViewportBar::appendTrailing(Button button, bool divider, bool enabled, bool active) {
+    if (!availableSlots()) return;
+    slots[count++] = {button, divider, enabled, active};
+    ++trailing;
+}
+
+int ViewportBar::logicalLeft(int index) const {
+    return index < count - trailing ? index * pitch : width - (count - index + int(gamepad)) * pitch;
 }
 
 CalloutRow ViewportBar::pullUpRow(Button anchor, int panelWidth, int rowHeight, int rowFromBottom) const {
     for (int i = 0; i < count; ++i) {
         if (slots[i].button != anchor) continue;
         const int w = std::min(width, panelWidth);
-        return {std::min(i * pitch, width - w), size + rowHeight * rowFromBottom, w, rowHeight};
+        return {screenX(std::min(logicalLeft(i), width - w), w), size + rowHeight * rowFromBottom, w, rowHeight};
     }
     return {};
 }
 
 std::optional<ViewportBar::Button> ViewportBar::hit(int x, int y) const {
     if (x < 0 || x >= width || y < 0 || y >= size) return {};
+    x = screenX(x, 1);
     if (gamepad && x >= width-pitch) return Button::gamepad;
-    const int slot = x / pitch;
-    if (slot < count) return slots[slot].enabled ? slots[slot].button : Button::background;
+    for (int i = 0; i < count; ++i) {
+        const int offset = x - logicalLeft(i);
+        if (offset >= 0 && offset < pitch) return slots[i].enabled ? slots[i].button : Button::background;
+    }
     if (visible && (!interactive || count)) return Button::background;
     return {};
 }
@@ -49,7 +66,7 @@ std::optional<ViewportBar::Button> ViewportBar::hit(int x, int y) const {
 void ViewportBar::draw(Canvas& c, bool select, Color accent, bool labels, Help (*describe)(Button)) const {
     if (!size) return;
     const Color plate{.09f,.12f,.16f,.74f}, idle{.8f,.83f,.85f}, line{.5f,.56f,.6f,.8f};
-    if (count) c.rect(0,0,visible ? width : pitch,size,plate);
+    if (count) c.rect(visible ? 0 : screenX(0,pitch),0,visible ? width : pitch,size,plate);
     std::vector<int> rowEnds;
     auto caption = [&](Button button, int left, bool enabled) {
         static constexpr std::string_view names[]{"Controls","Pick / Orbit","Focus","Interactive","",
@@ -78,7 +95,7 @@ void ViewportBar::draw(Canvas& c, bool select, Color accent, bool labels, Help (
         drawBdfLine(c,name,x+4,x+w,y+2+c.font().descent,idle);
     };
     if (gamepad) {
-        if (!count) c.rect(width-pitch,0,pitch,size,plate);
+        if (!count) c.rect(screenX(width-pitch,pitch),0,pitch,size,plate);
         constexpr const char* pad[] = {
             "   #####   #####   ",
             "  ###############  ",
@@ -92,13 +109,13 @@ void ViewportBar::draw(Canvas& c, bool select, Color accent, bool labels, Help (
             " ##             ## "
         };
         const int unit = std::max(1, pitch/22);
-        const int left = width-pitch+(pitch-19*unit)/2;
+        const int left = screenX(width-pitch,pitch)+(pitch-19*unit)/2;
         const int bottom = (size-10*unit)/2;
         const Color ink = interactive ? accent : Color{.8f,.83f,.85f};
         for (int row=0; row<10; ++row)
             for (int col=0; col<19; ++col)
                 if (pad[row][col]=='#') c.rect(left+col*unit,bottom+(9-row)*unit,unit,unit,ink);
-        c.rect(width-pitch,size/5,1,size*3/5,line);
+        c.rect(screenX(width-pitch,1),size/5,1,size*3/5,line);
     }
     constexpr unsigned power[]{0x020,0x020,0x124,0x222,0x421,0x421,0x401,0x202,0x104,0x0f8,0};
     constexpr unsigned multiSelect[]{0x7f0,0x410,0x410,0x410,0x47f,0x441,0x7c1,0x041,0x041,0x041,0x07f};
@@ -135,8 +152,8 @@ void ViewportBar::draw(Canvas& c, bool select, Color accent, bool labels, Help (
     constexpr unsigned cancel[]{0,0x202,0x104,0x088,0x050,0x020,0x050,0x088,0x104,0x202,0};
     for (int i=0; i<count; ++i) {
         const auto& slot = slots[i];
-        const int left = i*pitch;
-        if (slot.divider) c.rect(left,size/5,1,size*3/5,line);
+        const int left = screenX(logicalLeft(i),pitch);
+        if (slot.divider) c.rect(screenX(logicalLeft(i),1),size/5,1,size*3/5,line);
         const bool active = slot.active;
         const Color ink = !slot.enabled ? Color{.39f,.42f,.45f} : active ? accent : idle;
         if (active) c.rect(left,0,pitch,std::max(2,size/16),accent);
@@ -199,8 +216,12 @@ void ViewportBar::draw(Canvas& c, bool select, Color accent, bool labels, Help (
                         (size-font.ascent+font.descent)/2,ink);
         }
     }
-    for(int i=0;i<count;++i) caption(slots[i].button,i*pitch,slots[i].enabled);
-    if(gamepad) caption(Button::gamepad,width-pitch,true);
+    if (mirrored && gamepad) caption(Button::gamepad,0,true);
+    for (int n=0; n<count; ++n) {
+        const int i = mirrored ? count-1-n : n;
+        caption(slots[i].button,screenX(logicalLeft(i),pitch),slots[i].enabled);
+    }
+    if (!mirrored && gamepad) caption(Button::gamepad,width-pitch,true);
 }
 
 bool ViewportBarInput::takeFocus(Uint64 now) {

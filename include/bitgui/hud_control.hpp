@@ -12,7 +12,7 @@ public:
     void disclosure(Canvas& canvas, std::string_view text, std::string_view hint) const;
     void choice(Canvas& canvas, std::string_view label, bool highlighted, bool accented = false) const;
     void closeButton(Canvas& canvas, std::string_view hint) const;
-    void toggle(Canvas& canvas, std::string_view label, bool on) const;
+    void toggle(Canvas& canvas, std::string_view label, bool on, std::string_view hint = {}) const;
     void slider(Canvas& canvas, std::string_view label, int index, int count, std::string_view hint = {}) const;
     int sliderIndex(int x, int count) const;
 private:

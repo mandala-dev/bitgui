@@ -75,8 +75,8 @@ struct Gallery {
     NavigationTool tool = NavigationTool::select;
     ViewportBarInput barInput;
     Tooltips tips;
-    bool controlLabels=false;
-    enum class Control { grid, gain, wave, name, reference, compact, labels };
+    bool controlLabels=false, leftHanded=false;
+    enum class Control { grid, gain, wave, name, reference, compact, labels, handedness };
     HudControlPointer<Control> pointer;
     TimelineView view;
     TreeNavigator nodes, files;
@@ -167,18 +167,19 @@ struct Gallery {
         }
     }
     HudControl widget(Control id, int w, int h) const {
-        if (id == Control::reference || id == Control::compact || id==Control::labels)
-            return HudControl(bar(w, h).pullUpRow(Button::window, 160, 40, id == Control::labels ? 2 : id == Control::reference ? 1 : 0));
+        if (id == Control::reference || id == Control::compact || id==Control::labels || id==Control::handedness)
+            return HudControl(bar(w, h).pullUpRow(Button::window, 160, 40, id == Control::handedness ? 3 : id == Control::labels ? 2 : id == Control::reference ? 1 : 0));
         const int right = w - 164, top = h - header - 26;
         return HudControl({right, top - 44 * (1 + int(id)), 150, 40});
     }
     ViewportBar bar(int w, int h) const {
         ViewportBar b(w, h, chrome);
+        b.setMirrored(leftHanded);
         if (chrome) {
             const bool changed = !reference.matches(signal());
             b.append(Button::zoomExtents);
-            b.append(Button::save, true, changed, changed);
-            b.append(Button::window, false, true, displayMenu);
+            b.appendTrailing(Button::save, true, changed, changed);
+            b.appendTrailing(Button::window, false, true, displayMenu);
             b.append(Button::more);
         }
         return b;
@@ -227,6 +228,7 @@ struct Gallery {
                 c.button(ui, "Shape  " + waveName);
                 break;
             case Control::compact:
+            case Control::handedness:
             case Control::labels:
             case Control::reference:
                 break;
@@ -257,6 +259,7 @@ struct Gallery {
             }
         });
         if (displayMenu && chrome) {
+            widget(Control::handedness,w,h).toggle(ui,"Left-handed toolbar",leftHanded,"Place transport on the left");
             widget(Control::labels,w,h).toggle(ui,"Show control labels",controlLabels);
             widget(Control::reference, w, h).toggle(ui, "Reference trace", showReference);
             widget(Control::compact, w, h).toggle(ui, "Compact tools", compactTools);
@@ -537,7 +540,7 @@ struct Gallery {
             if (widget(id, w, h).contains(x, y))
                 hit = id;
         if (displayMenu && chrome) {
-            for (auto id : {Control::reference, Control::compact, Control::labels})
+            for (auto id : {Control::reference, Control::compact, Control::labels, Control::handedness})
                 if (widget(id, w, h).contains(x, y))
                     hit = id;
             if (down && !hit)
@@ -547,6 +550,7 @@ struct Gallery {
             if (a->target == Control::gain)
                 gain = widget(Control::gain, w, h).sliderIndex(x, 5);
             else if (a->activate) {
+                if (a->target == Control::handedness) leftHanded=!leftHanded;
                 if (a->target == Control::labels) controlLabels=!controlLabels;
                 if (a->target == Control::reference)
                     showReference = !showReference;

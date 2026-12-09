@@ -14,13 +14,15 @@ public:
     enum class Button { power, mode, focus, gamepad, background, move, rotate, scale, transform, undo, redo, more, axisX, axisY, axisZ, accept, cancel, keyPose, pause, resume, step, restart, keep, discard, save, window, previousCamera, cameraLabel, nextCamera, bake, vertexEdit, deleteObject, left, up, down, right, project, object, physics, recording, zoomExtents };
     static int height(int available) { return std::clamp(available / 3, 0, 48); }
     ViewportBar(int width, int available, bool visible, bool interactive = false, int minimumSlots = 1);
-    // Custom layouts keep Power on the left. The optional gamepad stays on the right.
+    void setMirrored(bool value) { mirrored = value; }
     void clearTools(bool showGamepad);
     int availableSlots() const;
     bool contains(Button button) const {
         return std::any_of(slots.begin(), slots.begin()+count, [button](const Slot& s){ return s.button==button; });
     }
     void append(Button button, bool divider = false, bool enabled = true, bool active = false);
+    // Reserve a slot at the gamepad end, before later calls to append().
+    void appendTrailing(Button button, bool divider = false, bool enabled = true, bool active = false);
     CalloutRow pullUpRow(Button anchor, int panelWidth, int rowHeight, int rowFromBottom) const;
     std::optional<Button> hit(int x, int y) const;
     struct Help { std::string_view caption, description; };
@@ -30,7 +32,10 @@ private:
     int width, size, pitch;
     struct Slot { Button button; bool divider, enabled, active; };
     std::array<Slot, 32> slots{};
-    int count = 0;
+    int count = 0, trailing = 0;
+    bool mirrored = false;
+    int screenX(int x, int w) const { return mirrored ? width - x - w : x; }
+    int logicalLeft(int index) const;
     bool visible, interactive, gamepad;
 };
 

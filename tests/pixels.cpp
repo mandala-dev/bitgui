@@ -135,6 +135,20 @@ static void checkViewportBar() {
           narrow.hit(176, 24) == Button::more, "compact settings controls must fit alongside Select");
     const auto row = narrow.pullUpRow(Button::window, 124, 48, 1);
     check(row.x == 128 && row.y == 96 && row.width == 124, "pull-up should stay anchored inside the window");
+    bitgui::ViewportBar wide(629,200,true);
+    wide.appendTrailing(Button::save,true,false);
+    wide.appendTrailing(Button::window);
+    wide.append(Button::undo);
+    auto mirror = wide;
+    mirror.setMirrored(true);
+    for (int x=0; x<629; ++x)
+        check(wide.hit(x,24)==mirror.hit(628-x,24),"mirrored toolbar hit disagrees");
+    check(mirror.hit(10,24)==Button::gamepad && mirror.hit(70,24)==Button::window &&
+          mirror.hit(130,24)==Button::background && mirror.hit(300,24)==Button::background,
+          "trailing group should stay beside the gamepad");
+    auto left = mirror.pullUpRow(Button::window,160,40,2);
+    auto right = wide.pullUpRow(Button::window,160,40,2);
+    check(left.x==629-right.x-right.width && left.y==right.y,"mirrored pull-up anchor");
     bitgui::ViewportBar hidden(space.width, space.height, false);
     check(hidden.hit(16, 16) == bitgui::ViewportBar::Button::power && !hidden.hit(72, 16),
           "hidden bar should expose only power");

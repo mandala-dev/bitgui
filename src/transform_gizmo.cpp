@@ -82,7 +82,7 @@ void TransformGizmo::draw(Canvas &canvas, float bottom, char mode, char axis) co
         }
         const char* action=s.handle.mode=='m'?"Move":s.handle.mode=='s'?"Scale":"Rotate";
         canvas.strokeTooltip(a.x,a.y,b.x,b.y,8,std::string(action)+" on "+char(s.handle.axis-'x'+'X'));
-        canvas.line(a.x, a.y, b.x, b.y, 2.5f, color);
+        canvas.smoothLine(a.x, a.y, b.x, b.y, 2.5f, color);
     }
 }
 std::optional<GizmoHandle> TransformGizmo::pick(GizmoPoint p, float tolerance) const {

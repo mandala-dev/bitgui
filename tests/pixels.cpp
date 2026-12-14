@@ -213,6 +213,23 @@ int main(int argc, char** argv) try {
                     check(p[0] == 255*red && p[1] == 255*green && !p[2], "pixel mismatch");
                 }
             }
+            glClear(GL_COLOR_BUFFER_BIT);
+            glEnable(GL_BLEND);
+            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+            bitgui::TransformGizmo arrow({0, 12}, {{{1, .1f}, {}, {}}}, {true, false, false});
+            arrow.draw(canvas, 0, 0, 0);
+            canvas.flush(space);
+            glDisable(GL_BLEND);
+            glReadPixels(0, 0, side, side, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+            for (int x = 14*scale; x < 30*scale; ++x) {
+                bool solid = false, blended = false;
+                for (int y = 0; y < side; ++y) {
+                    const auto red = pixels[4*(y*side+x)];
+                    solid |= red == 255;
+                    blended |= red > 0 && red < 255;
+                }
+                check(solid && blended, "gizmo shaft needs a solid core and blended edges");
+            }
         }
         check(glGetError() == GL_NO_ERROR, "GL error");
     }

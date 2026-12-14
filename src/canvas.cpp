@@ -3,6 +3,7 @@
 #include "bitgui/display_space.hpp"
 #include "gl.hpp"
 
+#include <array>
 #include <atomic>
 #include <cmath>
 #include <cstddef>
@@ -178,6 +179,39 @@ void Canvas::line(float x1,float y1,float x2,float y2,float thickness,Color colo
     const Vertex a{x1+nx,y1+ny,u,v,color}, b{x1-nx,y1-ny,u,v,color};
     const Vertex c{x2-nx,y2-ny,u,v,color}, d{x2+nx,y2+ny,u,v,color};
     impl->vertices.insert(impl->vertices.end(),{a,b,c,a,c,d});
+}
+
+void Canvas::smoothLine(float x1, float y1, float x2, float y2, float thickness, Color color) {
+    const float length = std::hypot(x2-x1, y2-y1);
+    if (length <= 0 || thickness <= 0) return;
+    const float dx = (x2-x1)/length, dy = (y2-y1)/length;
+    const float u = .5f/impl->atlasWidth, v = .5f/impl->atlasHeight;
+    y1 += impl->originY;
+    y2 += impl->originY;
+    // Fade across one HUD unit, centered on the edge. Slightly overlap the
+    // ends so adjoining segments of a ring don't leave transparent seams.
+    constexpr float halfFade = .5f;
+    const float radius = thickness * .5f;
+    auto corners = [&](float offset, float extension, Color tint) {
+        auto point = [&](float x, float y, float along, float side) {
+            return Vertex{x + dx*along - dy*side, y + dy*along + dx*side, u, v, tint};
+        };
+        return std::array<Vertex, 4>{point(x1,y1,-extension,offset), point(x1,y1,-extension,-offset),
+                                     point(x2,y2,extension,-offset), point(x2,y2,extension,offset)};
+    };
+    Color clear = color;
+    clear.a = 0;
+    color.a *= std::min(1.f, thickness);
+    const auto core = corners(std::max(0.f, radius-halfFade), 0, color);
+    const auto outer = corners(radius+halfFade, 2*halfFade, clear);
+    auto quad = [&](Vertex a, Vertex b, Vertex c, Vertex d) {
+        impl->vertices.insert(impl->vertices.end(), {a,b,c,a,c,d});
+    };
+    quad(core[0], core[1], core[2], core[3]);
+    for (size_t i = 0; i < core.size(); ++i) {
+        const auto next = (i+1) % core.size();
+        quad(outer[i], outer[next], core[next], core[i]);
+    }
 }
 
 void Canvas::rect(int x, int y, int w, int h, Color color) {

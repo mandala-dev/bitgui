@@ -21,6 +21,7 @@ public:
     void strokeTooltip(float ax,float ay,float bx,float by,float radius,std::string_view text);
     void setVerticalOrigin(int y);
     void line(float x1,float y1,float x2,float y2,float thickness,Color color);
+    void smoothLine(float x1,float y1,float x2,float y2,float thickness,Color color);
     void rect(int x, int y, int width, int height, Color color);
     void glyph(const BdfGlyph& glyph, int x, int baseline, Color color, int scale = 1);
     void flush(const DisplaySpace& space);

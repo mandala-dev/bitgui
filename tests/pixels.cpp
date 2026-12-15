@@ -4,6 +4,8 @@
 #include "bitgui/viewport_bar.hpp"
 #include "bitgui/tooltips.hpp"
 #include "bitgui/text_panel.hpp"
+#include "bitgui/text_pad.hpp"
+#include "bitgui/color_picker.hpp"
 #include "bitgui/transform_gizmo.hpp"
 #include <cmath>
 #include <SDL3/SDL.h>
@@ -33,6 +35,34 @@ static void checkGizmo() {
     check(std::abs(rotate->rotationStep({139, 139}, {61, 139}) - 90) < .01f, "quarter turn");
     TransformGizmo hidden({100, 100}, front, {false, false, false});
     check(!hidden.pick({136, 100}, 11), "hidden gizmos must not intercept taps");
+}
+
+static void checkEditors(bitgui::Canvas& canvas) {
+    using namespace bitgui;
+    TextPad pad;
+    std::string text = "é";
+    size_t caret = text.size();
+    auto draw = [&] { pad.draw(canvas,480,400,"Name",text,caret,"Save",TextPad::Layout::identifier); };
+    const int header = 2*(canvas.font().ascent+canvas.font().descent)+32;
+    const int bottom = (400-header-6*42)/2;
+    draw();
+    pad.press(240,(400-header)/2,text,caret);
+    draw();
+    pad.press(420,bottom+63,text,caret);
+    check(text.empty() && caret==0,"Back must remove a UTF-8 character");
+    pad.press(60,bottom+63,text,caret);
+    draw();
+    pad.press(24,bottom+3*42+21,text,caret);
+    check(text=="A" && caret==1,"Caps and pointer typing");
+    check(pad.press(400,bottom+21,text,caret)==TextPad::Action::cancel,"Cancel draft");
+    check(pad.press(80,bottom+21,text,caret)==TextPad::Action::accept,"Accept draft");
+    ColorPalette palette{};
+    ColorPicker picker({3,{1,0,0,1}},palette);
+    const int line = canvas.font().ascent+canvas.font().descent+8;
+    const int y = (400+7*line)/2-7*line+line/2;
+    check(picker.press(380,y,canvas.font(),480,400)==ColorPicker::Action::cancel,"Cancel color");
+    check(picker.key(SDLK_ESCAPE)==ColorPicker::Action::cancel,"Escape color");
+    check(picker.press(310,y,canvas.font(),480,400)==ColorPicker::Action::apply,"Apply color");
 }
 
 static void checkTooltips(bitgui::Canvas& canvas) {
@@ -177,6 +207,7 @@ int main(int argc, char** argv) try {
     std::printf("GL %s, %s\n", glGetString(GL_VERSION), glGetString(GL_RENDERER));
     {
         bitgui::Canvas canvas(bitgui::BdfFont::load(argv[1]));
+        checkEditors(canvas);
         checkTooltips(canvas);
         check(bitgui::measureBdfLine(canvas.font(), u8"gé") == 8, "UTF-8 caption width");
         bitgui::TextPanel notes("gggggggggggg");

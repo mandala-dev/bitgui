@@ -123,15 +123,15 @@ bool TreeNavigator::pick(int x, int y) {
     return true;
 }
 
-void TreeNavigator::draw(bitgui::Canvas& canvas, int width, int height, const TreeModel& scene,
+int TreeNavigator::draw(bitgui::Canvas& canvas, int width, int height, const TreeModel& scene,
                           const std::function<bool(int)>& selected, Color accent, std::string_view prompt,
-                          std::string_view help, std::string_view empty, bool caretVisible, TreeAnchor anchor) {
+                          std::string_view help, std::string_view empty, bool caretVisible, TreeAnchor anchor, std::string_view promptHint) {
     const auto& font = canvas.font();
     const int panelWidth = std::min(560, width - 32);
     const int line = font.ascent + font.descent + 4;
     const int shown = std::clamp((height - 48) / line - 2, 0, 12);
     visibleRows = 0;
-    if (panelWidth < 100 || shown == 0) return;
+    if (panelWidth < 100 || shown == 0) return 0;
     const int visible = std::min(shown, std::max(1, static_cast<int>(rows.size())));
     const int panelHeight = (visible + 2) * line + 16;
     const int x = (width - panelWidth) / 2, y = anchor == TreeAnchor::top ? height - 16 - panelHeight : (height - panelHeight) / 2;
@@ -141,7 +141,7 @@ void TreeNavigator::draw(bitgui::Canvas& canvas, int width, int height, const Tr
     rowLeft = x; rowRight = x + panelWidth; rowHeight = line; visibleRows = visible;
     rowsTop = y + panelHeight - 8 - line;
     canvas.tooltip(x,y,panelWidth,panelHeight,{});
-    canvas.tooltip(x,y+panelHeight-8-line,panelWidth,line,"Filter entries");
+    canvas.tooltip(x,y+panelHeight-8-line,panelWidth,line,promptHint);
     canvas.rect(x, y, panelWidth, panelHeight, {.055f, .085f, .11f, .80f});
     if (!rows.empty()) {
         const int activeY = y + panelHeight - 8 - (cursor - scroll + 2) * line;
@@ -186,6 +186,7 @@ void TreeNavigator::draw(bitgui::Canvas& canvas, int width, int height, const Tr
     }
     ink = {.62f, .74f, .79f};
     text(help, x + 12, y + 8 + font.descent);
+    return y;
 }
 
 } // namespace bitgui

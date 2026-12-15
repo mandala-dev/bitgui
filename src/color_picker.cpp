@@ -6,6 +6,8 @@
 namespace bitgui {
 
 namespace {
+constexpr const char* actions[] = {"Use","Store","Clear","Apply","Cancel"};
+constexpr int actionCount = int(std::size(actions));
 struct Panel {
     int w, left, track, length;
     explicit Panel(int width) : w(std::max(1,std::min(352,width-16))), left((width-w)/2),
@@ -132,11 +134,12 @@ void ColorPicker::draw(bitgui::Canvas& canvas, int width, int height) const {
         }
         if (!palette[i]) rect(x+w/2-2,y+(line-6)/2,4,1,.5f,.5f,.5f);
     }
-    const char* descriptions[]={"Use selected swatch","Store current color in slot","Clear selected slot","Apply color"};
-    for(int i=0;i<4;++i) canvas.tooltip(panel.left+panel.w*i/4,bottom,panel.w*(i+1)/4-panel.w*i/4,line,descriptions[i]);
-    const char* actions[]={"[Use]","[Store]","[Clear]","[Apply]"};
-    for (int i=0;i<4;++i)
-        drawBdfLine(canvas,actions[i],panel.left+panel.w*i/4+4,panel.left+panel.w*(i+1)/4,bottom+font.descent+4, ink);
+    const char* descriptions[]={"Use selected swatch","Store current color in slot","Clear selected slot","Apply color (Enter)","Discard color changes (Esc)"};
+    for (int i=0; i<actionCount; ++i) {
+        const int left=panel.left+panel.w*i/actionCount, right=panel.left+panel.w*(i+1)/actionCount;
+        canvas.tooltip(left,bottom,right-left,line,descriptions[i]);
+        drawBdfLine(canvas,actions[i],left+4,right,bottom+font.descent+4, ink);
+    }
 }
 
 ColorPicker::Action ColorPicker::press(int x,int y,const bitgui::BdfFont& font,int width,int height) {
@@ -149,11 +152,12 @@ ColorPicker::Action ColorPicker::press(int x,int y,const bitgui::BdfFont& font,i
         channel=value.components;
         slot=(x-panel.left)*projectPalette->size()/panel.w;
     } else if (row==value.components+2) {
-        switch ((x-panel.left)*4/panel.w) {
+        switch (((x-panel.left+1)*actionCount-1)/panel.w) {
         case 0: recall(); break;
         case 1: return Action::store;
         case 2: return Action::clear;
         case 3: return Action::apply;
+        case 4: return Action::cancel;
         }
     } else if (row>=0 && row<value.components) {
         channel=row;
@@ -170,6 +174,8 @@ void ColorPicker::drag(int x,int width) {
 }
 
 ColorPicker::Action ColorPicker::key(SDL_Keycode key) {
+    if (key==SDLK_ESCAPE) return Action::cancel;
+    if (key==SDLK_RETURN || key==SDLK_KP_ENTER) return Action::apply;
     const int rows=value.components+1;
     if (key==SDLK_M) useHsv=!useHsv;
     else if (key==SDLK_DOWN || key==SDLK_TAB) channel=(channel+1)%rows;

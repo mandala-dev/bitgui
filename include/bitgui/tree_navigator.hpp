@@ -40,12 +40,13 @@ public:
     bool pick(int x, int y); // Canvas coordinates in the last drawn panel.
     const std::string& searchQuery() const { return query; }
     void findNext(const TreeModel& scene, const std::string& text, int from, int direction);
-    void draw(bitgui::Canvas& canvas, int width, int height,
+    // Returns the bottom edge for controls below the panel, or zero when hidden.
+    int draw(bitgui::Canvas& canvas, int width, int height,
               const TreeModel& scene, const std::function<bool(int)>& selected, Color accent,
               std::string_view prompt = "Find node: ",
               std::string_view help = "Arrows browse   Space toggle   Enter select   Esc close",
               std::string_view empty = "No nodes", bool caretVisible = true,
-              TreeAnchor anchor = TreeAnchor::center);
+              TreeAnchor anchor = TreeAnchor::center, std::string_view promptHint = "Filter entries");
 };
 
 } // namespace bitgui

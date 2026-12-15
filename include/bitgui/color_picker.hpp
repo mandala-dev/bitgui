@@ -13,7 +13,7 @@ struct PickerValue { int components; Swatch values; };
 
 class ColorPicker {
 public:
-    enum class Action { none, apply, store, clear };
+    enum class Action { none, apply, store, clear, cancel };
     ColorPicker(PickerValue initial, const ColorPalette& palette);
     size_t slot = 0;
     PickerValue value;

@@ -9,6 +9,7 @@
 #include <bitgui/navigation_toolbar.hpp>
 #include <bitgui/numeric_hud_menu.hpp>
 #include <bitgui/text_edit.hpp>
+#include <bitgui/text_pad.hpp>
 #include <bitgui/text_panel.hpp>
 #include <bitgui/timeline.hpp>
 #include <bitgui/viewport_bar.hpp>
@@ -71,7 +72,9 @@ struct Gallery {
     }
     std::string waveName = "Sine";
     std::string name = "Oscillator A", message;
-    size_t caret = name.size();
+    TextPad pad;
+    std::string draft;
+    size_t caret = 0;
     NavigationTool tool = NavigationTool::select;
     ViewportBarInput barInput;
     Tooltips tips;
@@ -155,7 +158,14 @@ struct Gallery {
                     (grid ? "  grid on" : "  grid off"),
                 false};
     }
+    void renameAction(TextPad::Action action) {
+        if (action == TextPad::Action::edit) return;
+        if (action == TextPad::Action::accept) name = draft;
+        editing = false;
+        textInput();
+    }
     void pickerAction(ColorPicker::Action a) {
+        if (a == ColorPicker::Action::cancel) open(scope);
         if (a == ColorPicker::Action::store)
             swatches[picker->slot] = picker->value.values;
         if (a == ColorPicker::Action::clear)
@@ -266,8 +276,7 @@ struct Gallery {
         }
         if (editing || choosingWave) tips.begin();
         if (editing)
-            drawCalloutColumn(ui, {name}, w, h - header, 0, CalloutAnchor::left, w / 2,
-                              CalloutCaret{caret, 0});
+            pad.draw(ui,w,h-header,"Signal name",draft,caret,"Rename");
         if (choosingWave)
             waves.draw(ui, w, h - header, accent);
     }
@@ -361,7 +370,7 @@ struct Gallery {
             return;
         }
         if (page == palette) {
-            pickerAction(k == SDLK_RETURN ? ColorPicker::Action::apply : picker->key(k));
+            pickerAction(picker->key(k));
             return;
         }
         if (page == tree || page == workspace) {
@@ -392,11 +401,9 @@ struct Gallery {
             return;
         }
         if (editing) {
-            if (k == SDLK_RETURN) {
-                editing = false;
-                textInput();
-            } else
-                editTextKey(name, caret, k);
+            if (k == SDLK_RETURN || k == SDLK_KP_ENTER)
+                renameAction(TextPad::Action::accept);
+            else editTextKey(draft, caret, k);
         } else if (choosingWave) {
             if (k == SDLK_RETURN)
                 applyWave();
@@ -448,7 +455,7 @@ struct Gallery {
             else if (page == workspace && searching)
                 files.append(folders.model(), text);
             else if (editing) {
-                name.insert(caret, text);
+                draft.insert(caret, text);
                 caret += std::string_view(text).size();
             }
             return;
@@ -480,7 +487,11 @@ struct Gallery {
                 return;
             }
         }
-        if (page == scope && !choosingWave && !editing) {
+        if (editing) {
+            if (down) renameAction(pad.press(x,y,draft,caret));
+            return;
+        }
+        if (page == scope && !choosingWave) {
             auto layout = bar(w, h);
             const bool wasPicking = barInput.selecting();
             if (auto action = barInput.update(e, s, layout, x, y)) {
@@ -565,7 +576,9 @@ struct Gallery {
                     choosingWave = true;
                 if (a->target == Control::name) {
                     editing = true;
-                    caret = name.size();
+                    pad = {};
+                    draft = name;
+                    caret = draft.size();
                     textInput();
                 }
             }

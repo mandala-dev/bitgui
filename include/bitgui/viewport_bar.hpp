@@ -11,9 +11,10 @@ namespace bitgui {
 
 class ViewportBar {
 public:
-    enum class Button { power, mode, focus, gamepad, background, move, rotate, scale, transform, undo, redo, more, axisX, axisY, axisZ, accept, cancel, keyPose, pause, resume, step, restart, keep, discard, save, window, previousCamera, cameraLabel, nextCamera, bake, vertexEdit, deleteObject, left, up, down, right, project, object, physics, recording, zoomExtents };
+    enum class Button { power, mode, focus, gamepad, background, move, rotate, scale, transform, undo, redo, more, axisX, axisY, axisZ, accept, cancel, keyPose, pause, resume, step, restart, keep, discard, save, window, previousCamera, cameraLabel, nextCamera, bake, vertexEdit, deleteObject, left, up, down, right, project, object, physics, recording, zoomExtents, multiSelect };
     static int height(int available) { return std::clamp(available / 3, 0, 48); }
-    ViewportBar(int width, int available, bool visible, bool interactive = false, int minimumSlots = 1);
+    ViewportBar(int width, int available, bool visible, bool interactive = false, int minimumSlots = 1,
+                std::optional<bool> multiSelect = {});
     void setMirrored(bool value) { mirrored = value; }
     void clearTools(bool showGamepad);
     int availableSlots() const;

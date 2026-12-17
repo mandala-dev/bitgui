@@ -78,7 +78,7 @@ struct Gallery {
     NavigationTool tool = NavigationTool::select;
     ViewportBarInput barInput;
     Tooltips tips;
-    bool controlLabels=false, leftHanded=false;
+    bool controlLabels=false, leftHanded=false, multiSelect=false;
     enum class Control { grid, gain, wave, name, reference, compact, labels, handedness };
     HudControlPointer<Control> pointer;
     TimelineView view;
@@ -184,6 +184,7 @@ struct Gallery {
     }
     static ViewportBar::Help describe(Button b) {
             switch(b){
+            case Button::multiSelect:return {{}, "Toggle multiple selection"};
             case Button::mode:return {{}, "Tap to switch between Pick and Orbit"};
             case Button::gamepad:return {"Transport","Play or pause the signal (Space)"};
             case Button::save:return {"Capture","Capture reference trace (S)"};
@@ -194,7 +195,7 @@ struct Gallery {
             }
         }
     ViewportBar bar(int w, int h) const {
-        ViewportBar b(w, h, chrome);
+        ViewportBar b(w, h, chrome, false, 1, multiSelect);
         b.setMirrored(leftHanded);
         if (chrome) {
             const bool changed = !reference.matches(signal());
@@ -508,7 +509,8 @@ struct Gallery {
                 } else if (wasPicking != barInput.selecting()) {
                     tool = barInput.selecting() ? NavigationTool::select : NavigationTool::orbit;
                 } else if (*action == A::command) {
-                    if (layout.hit(x, y) == Button::zoomExtents)
+                    if (layout.hit(x, y) == Button::multiSelect) multiSelect = !multiSelect;
+                    else if (layout.hit(x, y) == Button::zoomExtents)
                         view = {};
                     else if (layout.hit(x, y) == Button::save)
                         reference = signal();

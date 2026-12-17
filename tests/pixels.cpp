@@ -98,6 +98,10 @@ static void checkTooltips(bitgui::Canvas& canvas) {
     tips.draw(canvas,100,100);
     check(tips.waitTime(-1)==-1,"a visible choice label should not repeat on hover");
     tips.begin();
+    choice.choice(canvas,"Edit",false,false,false,"Select one item first");
+    tips.draw(canvas,100,100);
+    check(tips.waitTime(-1)>=0,"disabled choices explain their prerequisites");
+    tips.begin();
     choice.choice(canvas,"gggggggggggggggggggggggggggggggg",true);
     tips.draw(canvas,100,100);
     check(tips.waitTime(-1)>=0,"a clipped choice should expose its full label");
@@ -146,6 +150,13 @@ static void checkViewportBar() {
     tapFocus();
     check(input.takeFocus(now + SDL_NS_PER_SECOND), "single focus tap failed to frame");
     using Button = bitgui::ViewportBar::Button;
+    for (bool on : {false,true}) {
+        bitgui::ViewportBar selection(400,200,true,false,1,on);
+        check(selection.hit(120,12)==Button::multiSelect && selection.hit(168,12)==Button::focus,
+              "multi-select stays beside Pick without moving Focus on toggle");
+        selection.setMirrored(true);
+        check(selection.hit(280,12)==Button::multiSelect, "mirrored multi-select");
+    }
     bitgui::ViewportBar tools(5 * 48, 200, true);
     check(tools.availableSlots() == 1, "right gamepad needs its own slot");
     tools.append(Button::undo, true, false);

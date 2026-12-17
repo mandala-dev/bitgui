@@ -3,12 +3,13 @@
 #include "bitgui/overlay_text.hpp"
 
 namespace bitgui {
-ViewportBar::ViewportBar(int width, int available, bool visible, bool interactive, int minimumSlots)
+ViewportBar::ViewportBar(int width, int available, bool visible, bool interactive, int minimumSlots, std::optional<bool> multiSelect)
     : width(width), size(height(available)), pitch(std::min(size, std::max(1, width / std::max(1, minimumSlots)))), visible(visible), interactive(interactive), gamepad(visible || interactive) {
     if (!interactive) {
         append(Button::power);
         if (visible) {
             append(Button::mode, true);
+            if (multiSelect) append(Button::multiSelect, false, true, *multiSelect);
             append(Button::focus);
         }
     }
@@ -77,8 +78,8 @@ int ViewportBar::layoutCaptions(Canvas* canvas, const BdfFont& font, bool select
         static constexpr std::string_view names[]{"Controls","Pick / Orbit","Focus","Interactive","",
             "Move","Rotate","Scale","Transform","Undo","Redo","More","X axis","Y axis","Z axis","Confirm","Cancel",
             "Add key","Pause","Resume","Step","Restart","Keep","Discard","Save","Window","Previous camera","Cameras",
-            "Next camera","Bake","Edit vertices","Delete","Left","Up","Down","Right","Project","Object","Physics","Recording","Zoom extents"};
-        static_assert(std::size(names)==size_t(Button::zoomExtents)+1);
+            "Next camera","Bake","Edit vertices","Delete","Left","Up","Down","Right","Project","Object","Physics","Recording","Zoom extents","Multi-select"};
+        static_assert(std::size(names)==size_t(Button::multiSelect)+1);
         auto name=names[size_t(button)];
         if (button==Button::mode) name=select?"Pick":"Orbit";
         if (button==Button::gamepad && interactive) name="Exit run";
@@ -136,6 +137,7 @@ void ViewportBar::draw(Canvas& c, bool select, Color accent, bool labels, Help (
         c.rect(screenX(width-pitch,1),size/5,1,size*3/5,line);
     }
     constexpr unsigned power[]{0x020,0x020,0x124,0x222,0x421,0x421,0x401,0x202,0x104,0x0f8,0};
+    constexpr unsigned pointer[]{0x400,0x600,0x700,0x780,0x7c0,0x7e0,0x7f0,0x580,0x4c0,0x060,0x020};
     constexpr unsigned multiSelect[]{0x7f0,0x410,0x410,0x410,0x47f,0x441,0x7c1,0x041,0x041,0x041,0x07f};
     constexpr unsigned orbit[]{0,0x008,0x1fc,0x30e,0x603,0x431,0x603,0x386,0x1fc,0,0};
     constexpr unsigned zoomExtents[]{0x78f,0x603,0x505,0x489,0x050,0,0x050,0x489,0x505,0x603,0x78f};
@@ -179,7 +181,8 @@ void ViewportBar::draw(Canvas& c, bool select, Color accent, bool labels, Help (
         std::string_view text;
         switch (slot.button) {
         case Button::power: icon(left,power,visible ? accent : idle); continue;
-        case Button::mode: icon(left,select ? multiSelect : orbit,accent); continue;
+        case Button::mode: icon(left,select ? pointer : orbit,accent); continue;
+        case Button::multiSelect: bitmap=multiSelect; break;
         case Button::zoomExtents: bitmap=zoomExtents; break;
         case Button::focus: bitmap=focus; break;
         case Button::left: bitmap=previous; break;

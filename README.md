@@ -6,7 +6,7 @@ Tooltips use the same bitmap canvas as the controls. Hover a mouse or pen for ha
 
 ## Try the widget gallery
 
-The standalone SDL3 / OpenGL ES 3 app is a small signal editor. Change the waveform, scrub the timeline, or edit the trace color and see the result on the scope. Click the tabs or use **F1–F7**. **Esc** returns to the scope.
+The standalone SDL3 / OpenGL ES 3 app is a small signal editor. Change the waveform, scrub the timeline, or edit the trace color and see the result on the scope. Click the tabs or use **F1–F8**. **Esc** returns to the scope. On **Gizmo** (F8), hover over the arrows, boxes and rings to see which handle a drag would use.
 
 ![Scope with two signal traces, navigation tools, gain slider, key track and transport](docs/screenshots/scope.png)
 

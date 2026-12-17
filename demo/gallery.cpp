@@ -1,4 +1,5 @@
 #include "bitgui/tooltips.hpp"
+#include <bitgui/transform_gizmo.hpp>
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 #include <GLES3/gl3.h>
@@ -26,8 +27,8 @@ using namespace bitgui;
 namespace fs = std::filesystem;
 constexpr Color ink{.87f, .92f, .93f}, muted{.55f, .66f, .69f}, amber{1, .66f, .30f};
 constexpr int header = 44, last = 120;
-enum Page { scope, numbers, palette, tree, workspace, terminal, notes, pages };
-constexpr const char *labels[] = {"Scope", "Parameters", "Palette", "Tree", "Files", "Console", "Notes"};
+enum Page { scope, numbers, palette, tree, workspace, terminal, notes, gizmos, pages };
+constexpr const char *labels[] = {"Scope", "Parameters", "Palette", "Tree", "Files", "Console", "Notes", "Gizmo"};
 using Button = ViewportBar::Button;
 using Row = NumericHudMenu::Row;
 
@@ -95,7 +96,7 @@ struct Gallery {
                    "The window button opens reference (V) and compact toolbar (C) toggles.\n\n"
                    "Transport\nSpace starts playback. Drag the ruler to seek.\n"
                    "Wheel over the timeline to zoom; hold Shift to pan.\n\n"
-                   "Widget pages\nF1-F7 switch pages. Escape returns to the scope.\n"
+                   "Widget pages\nF1-F8 switch pages. Escape returns to the scope.\n"
                    "The parameter menu accepts positive numbers.\n"
                    "Use the palette to store, recall and apply trace colors.\n"
                    "Type in the tree to filter. In Files, Ctrl+F starts a search.\n"
@@ -320,6 +321,15 @@ struct Gallery {
         case terminal:
             console.draw(ui, w, h - header, "Signal console");
             break;
+        case gizmos: {
+            const TransformGizmo shape({w*.5f,(h-header)*.5f}, {{{.89f,.18f},{0,.91f},{-.46f,.36f}}}, {true,true,true});
+            std::optional<GizmoHandle> hover;
+            if (auto p = tips.pointer(); p && p->second < h-header)
+                hover = shape.pick({float(p->first),float(p->second)});
+            shape.draw(ui,0,hover ? hover->mode : 0,hover ? hover->axis : 0);
+            line("Hover over a handle to see which axis will respond",16,18,w-16,ink);
+            break;
+        }
         case notes:
             help.draw(ui, w, h - header);
             break;
@@ -371,7 +381,7 @@ struct Gallery {
         choosingWave = false;
     }
     void key(SDL_Keycode k, SDL_Keymod mod) {
-        if (k >= SDLK_F1 && k <= SDLK_F7) {
+        if (k >= SDLK_F1 && k <= SDLK_F8) {
             message.clear();
             open(Page(k - SDLK_F1));
             return;

@@ -34,6 +34,18 @@ static void checkGizmo() {
     check(scale && scale->mode == 's' && scale->axis == 'x', "scale box in combined layout");
     check(rotate && rotate->mode == 'r' && rotate->axis == 'z', "rotation ring in combined layout");
     check(std::abs(rotate->rotationStep({139, 139}, {61, 139}) - 90) < .01f, "quarter turn");
+    check(!combined.pick({100,100},TransformGizmo::fingerRadius), "pivot is clear for selection");
+    const auto ring = combined.pick({136,142});
+    check(ring && ring->mode=='r' && ring->axis=='z', "nearest ring wins at a crossing");
+    TransformGizmo arrows({100,100},front,{true,false,false});
+    check(arrows.pick({174,108}).has_value(), "pointer can hit near a shaft");
+    check(!arrows.pick({160,114}) && arrows.pick({160,114},TransformGizmo::fingerRadius),
+          "finger has a wider hit area");
+    check(!arrows.pick({160,105},TransformGizmo::fingerRadius,104), "hidden shaft cannot be picked above the timeline");
+    TransformGizmo narrow({100,100}, {{{.16f,0},{0,1},{}}}, {true,false,true});
+    const auto box = narrow.pick({124,100});
+    const auto tip = narrow.pick({155,100});
+    check(box && box->mode=='s' && tip && tip->mode=='m', "shortened axis keeps its two handles separate");
     TransformGizmo hidden({100, 100}, front, {false, false, false});
     check(!hidden.pick({136, 100}, 11), "hidden gizmos must not intercept taps");
 }

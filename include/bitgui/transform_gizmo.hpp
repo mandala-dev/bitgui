@@ -18,14 +18,18 @@ struct GizmoHandle {
 class TransformGizmo {
   public:
     TransformGizmo(GizmoPoint pivot, std::array<GizmoPoint, 3> axes, std::array<bool, 3> enabled);
+    // Pass the hovered or captured handle for highlighting and its tooltip.
     void draw(Canvas &canvas, float bottom = 0, char mode = 0, char axis = 0) const;
-    std::optional<GizmoHandle> pick(GizmoPoint point, float tolerance) const;
+    // Logical canvas units, independent of framebuffer density.
+    static constexpr float pointerRadius = 9, fingerRadius = 15;
+    std::optional<GizmoHandle> pick(GizmoPoint point, float tolerance = pointerRadius, float bottom = 0) const;
 
   private:
     struct Stroke {
         GizmoPoint a, b;
         GizmoHandle handle;
     };
+    GizmoPoint center;
     std::vector<Stroke> strokes;
 };
 } // namespace bitgui

@@ -93,12 +93,24 @@ void NumberFields::focus(size_t index) {
     active = index;
 }
 
-void NumberFields::draw(Canvas &canvas, int width, int height) {
+void NumberFields::setRows(std::vector<std::string> labels) {
+    if (!labels.empty() && fields.size() % labels.size() != 0)
+        throw std::invalid_argument("Numeric rows must have the same number of fields");
+    rowLabels = std::move(labels);
+}
+
+void NumberFields::draw(Canvas &canvas, int width, int height, std::string_view summary) {
     constexpr int preferredWidth = 368, preferredRow = 42, padRows = 4;
     const int count = int(fields.size());
-    const int rows = padRows + 2;
+    const int groups = std::max(1, int(rowLabels.size())), columns = count / groups;
+    const int rows = padRows + 1 + groups + int(!summary.empty());
     const int row = std::min(preferredRow, height / rows);
-    const int w = std::min(width, preferredWidth), left = (width - w) / 2;
+    int labelWidth = 0;
+    for (const auto& label : rowLabels)
+        labelWidth = std::max(labelWidth, measureBdfLine(canvas.font(),label) + 20);
+    const int w = std::min(width, preferredWidth + labelWidth), left = (width - w) / 2;
+    labelWidth = std::min(labelWidth, w/3);
+    const int fieldWidth = w - labelWidth;
     const int bottom = (height - rows * row) / 2;
     const int top = bottom + (rows - 1) * row;
     const int extra = option.empty() ? 0 : w / 2;
@@ -108,15 +120,22 @@ void NumberFields::draw(Canvas &canvas, int width, int height) {
     if (extra) HudControl(optionRow).disclosure(canvas, option, {});
     for (int i = 0; i < count; ++i) {
         auto &field = fields[i];
-        const int x = left + i * w / count;
-        field.bounds = {x, top-row, left+(i+1)*w/count-x, row};
+        const int group = i / columns, column = i % columns;
+        const int y = top - (group + 1) * row;
+        if (column == 0 && labelWidth)
+            HudControl({left,y,labelWidth,row}).button(canvas,rowLabels[group]);
+        const int x = left + labelWidth + column * fieldWidth / columns;
+        field.bounds = {x, y, left+labelWidth+(column+1)*fieldWidth/columns-x, row};
         const bool current = size_t(i) == active;
         auto value = field.pad.value();
         if (current && !field.pad.replace) value.insert(field.pad.caret, "|");
+        else if (!field.compact.empty() && field.pad.number() == field.initial) value = field.compact;
         const auto text = field.label + "  " + value;
         HudControl(field.bounds).choice(canvas, text, current, current, true,
             count > 1 ? text + "  |  Tab or Shift+Tab to switch fields" : "Type to replace the value");
     }
+    if (!summary.empty())
+        HudControl({left,bottom+padRows*row,w,row}).button(canvas,summary);
     keypad = {left, bottom, w, padRows * row};
     fields[active].pad.draw(canvas, keypad);
     if (count > 1)

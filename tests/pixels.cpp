@@ -63,6 +63,21 @@ static void checkEditors(bitgui::Canvas& canvas) {
     fields.press(320,20);
     fields.key(SDLK_MINUS,0);
     check(!fields.number(2), "incomplete numbers stay invalid");
+    NumberFields precise("Scale", {{"Scale",0.99999994f,"1"}});
+    precise.draw(canvas,400,336);
+    check(precise.number(0)==0.99999994f, "a compact display preserves the original value");
+    NumberFields grid("Pair", {{"X",1},{"Y",2},{"X",3},{"Y",4}});
+    grid.setRows({"Start","End"});
+    grid.draw(canvas,400,336,"Two points");
+    grid.press(340,270);
+    grid.key(SDLK_TAB,0);
+    grid.key(SDLK_7,0);
+    grid.press(340,230);
+    grid.key(SDLK_9,0);
+    grid.press(300,190);
+    grid.key(SDLK_0,0);
+    check(grid.number(0)==1 && grid.number(1)==2 && grid.number(2)==7 && grid.number(3)==90,
+          "Tab crosses rows and the summary does not steal focus");
     CalloutPanel panel{32};
     auto column = [&](std::initializer_list<std::string_view> lines, int height) {
         drawCalloutColumn(canvas,lines,480,height,0,CalloutAnchor::left,220,{},true,12,nullptr,&panel);

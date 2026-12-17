@@ -132,8 +132,10 @@ struct Gallery {
         barInput.reset();
         if (picker)
             picker->release();
-        if (page == numbers)
+        if (page == numbers) {
             parameters.emplace("Oscillator   |   Tab to switch", std::vector<NumberFields::Field>{{"Cycles",cycles},{"Amplitude",amplitude}});
+            parameters->setRows({"Wave", "Output"});
+        }
         if (page == palette)
             picker.emplace(PickerValue{4, {accent.r, accent.g, accent.b, 1}}, swatches);
         if (page == workspace && folders.folder().empty()) {
@@ -304,7 +306,7 @@ struct Gallery {
             drawScope(w, h);
             break;
         case numbers:
-            parameters->draw(ui, w, h - header);
+            parameters->draw(ui, w, h - header, "Both values must be positive");
             break;
         case palette:
             picker->draw(ui, w, h - header);

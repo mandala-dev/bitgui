@@ -35,11 +35,18 @@ class NumberFields {
         std::string label;
         NumberPad pad;
         CalloutRow bounds{};
-        Field(std::string label, float value) : label(std::move(label)), pad(value) {}
+        // An optional compact label is for display only. Parsing the label
+        // back into the field would lose precision on unchanged components.
+        float initial;
+        std::string compact;
+        Field(std::string label, float value, std::string display = {})
+            : label(std::move(label)), pad(value), initial(value), compact(std::move(display)) {}
     };
     using Action = NumberPad::Action;
     NumberFields(std::string title, std::vector<Field> fields, std::string option = {});
-    void draw(Canvas &canvas, int width, int height);
+    // Row labels split the fields into equal groups, in Tab order.
+    void setRows(std::vector<std::string> labels);
+    void draw(Canvas &canvas, int width, int height, std::string_view summary = {});
     Action key(SDL_Keycode key, SDL_Keymod mod);
     Action press(int x, int y);
     bool hasOption() const { return !option.empty(); }
@@ -51,6 +58,7 @@ class NumberFields {
   private:
     std::string title, option;
     std::vector<Field> fields;
+    std::vector<std::string> rowLabels;
     size_t active = 0;
     CalloutRow keypad{}, optionRow{};
 };

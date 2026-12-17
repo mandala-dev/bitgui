@@ -19,11 +19,26 @@ void HudControl::button(Canvas& c, std::string_view text) const {
     const bool clipped = label(c,text,box.y+box.height/2);
     c.tooltip(box.x,box.y,box.width,box.height,clipped ? text : std::string_view{});
 }
-void HudControl::disclosure(Canvas& c, std::string_view text, std::string_view hint) const {
+CalloutRow HudControl::readout(Canvas& c, CalloutRow band, std::string_view text, std::string_view hint,
+                               bool accented, bool action, CalloutAnchor anchor) {
+    constexpr int arrowSpace = 22;
+    const int inset = padding + (action ? arrowSpace : padding);
+    const int height = std::max(action ? 32 : 0, c.font().ascent + c.font().descent + padding);
+    if (text.empty() || band.width <= inset || band.height < height) return {};
+    const int width = std::min(band.width, measureBdfLine(c.font(), text) + inset);
+    const int dx = anchor == CalloutAnchor::right ? band.width-width :
+                   anchor == CalloutAnchor::center ? (band.width-width)/2 : 0;
+    CalloutRow bounds{band.x+dx, band.y, width, height};
+    const HudControl control(bounds);
+    if (action) control.disclosure(c,text,hint,accented);
+    else control.choice(c,text,false,accented,true,hint);
+    return bounds;
+}
+void HudControl::disclosure(Canvas& c, std::string_view text, std::string_view hint, bool accented) const {
     background(c);
     const int center = box.y + box.height/2;
     const int baseline = center - (c.font().ascent-c.font().descent)/2;
-    drawBdfLine(c,text,box.x+padding,box.x+box.width-22,baseline,ink);
+    drawBdfLine(c,text,box.x+padding,box.x+box.width-22,baseline,accented ? accent : ink);
     for (int i=0; i<5; ++i) {
         c.rect(box.x+box.width-10-i,center+i,2,2,accent);
         c.rect(box.x+box.width-10-i,center-i,2,2,accent);

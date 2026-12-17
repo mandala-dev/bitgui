@@ -270,6 +270,8 @@ struct Gallery {
             drawKeyDiamond(ui, scale, 1, tracks, k, amber);
         drawTimelinePlayhead(ui, scale, frame, tracks);
         ui.setVerticalOrigin(0);
+        HudControl::readout(ui,{4,base+tracks+3,w-8,36},"Signal | "+std::to_string(frame),
+                            "Current frame on the signal timeline",true,false,CalloutAnchor::right);
         bar(w, h).draw(ui, barInput.selecting(), accent, controlLabels,describe);
         if (displayMenu && chrome) {
             widget(Control::handedness,w,h).toggle(ui,"Left-handed toolbar",leftHanded,"Place transport on the left");

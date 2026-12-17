@@ -39,6 +39,12 @@ static void checkGizmo() {
 
 static void checkEditors(bitgui::Canvas& canvas) {
     using namespace bitgui;
+    const CalloutRow band{10, 70, 260, 40};
+    const auto value = HudControl::readout(canvas,band,"Frame 12","",true,false,CalloutAnchor::right);
+    check(value.width > 0 && value.x + value.width == 270, "right aligned readout");
+    const auto link = HudControl::readout(canvas,band,"Preview","Open preview",false,true);
+    check(link.height >= 32 && link.contains(10,70) && !link.contains(10+link.width,70), "readout touch bounds");
+    check(!HudControl::readout(canvas,{0,0,100,10},"Hidden","",true,true).width,"no clipped readout hit area");
     TextPad pad;
     std::string text = "é";
     size_t caret = text.size();

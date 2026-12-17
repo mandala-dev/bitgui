@@ -9,7 +9,13 @@ public:
     explicit HudControl(CalloutRow bounds) : box(bounds) {}
     bool contains(int x, int y) const { return box.contains(x, y); }
     void button(Canvas& canvas, std::string_view label) const;
-    void disclosure(Canvas& canvas, std::string_view text, std::string_view hint) const;
+    void disclosure(Canvas& canvas, std::string_view text, std::string_view hint, bool accented = false) const;
+
+    // Fit a single status line to a horizontal band. An action adds a
+    // disclosure arrow and a touch target. Return the visible bounds.
+    static CalloutRow readout(Canvas& canvas, CalloutRow band, std::string_view text,
+                              std::string_view hint, bool accented = false, bool action = false,
+                              CalloutAnchor anchor = CalloutAnchor::left);
     void choice(Canvas& canvas, std::string_view label, bool highlighted, bool accented = false,
                 bool enabled = true, std::string_view hint = {}) const;
     void closeButton(Canvas& canvas, std::string_view hint) const;

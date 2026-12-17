@@ -46,13 +46,16 @@ int drawBdfLine(Canvas& canvas, std::string_view text, int x, int right, int bas
 
 int drawCalloutColumn(Canvas& canvas, std::initializer_list<std::string_view> lines,
                       int width, int height, int bar, CalloutAnchor anchor, int maxWidth,
-                      std::optional<CalloutCaret> caret, bool backdrop, int leftEdge, CalloutRow* lastRow) {
+                      std::optional<CalloutCaret> caret, bool backdrop, int leftEdge, CalloutRow* lastRow, CalloutPanel* panel) {
+    if (panel) panel->bounds = {};
     const auto& font = canvas.font();
     if (lastRow) *lastRow = {};
     constexpr int margin = 12, padding = 4, gap = 3;
     const int lineHeight = font.ascent + font.descent;
     const int textHeight = static_cast<int>(lines.size()) * (lineHeight + gap) - gap;
-    if (height - bar < 2 * margin + textHeight + 2 * padding || maxWidth <= 2 * padding)
+    const int panelHeight = std::max(textHeight + 2 * padding, panel ? panel->minimumHeight : 0);
+    const int topPadding = (panelHeight - textHeight) / 2;
+    if (height - bar < 2 * margin + panelHeight || maxWidth <= 2 * padding)
         return width - margin;
 
     struct Placement { const BdfGlyph* glyph; int x, row; };
@@ -101,26 +104,28 @@ int drawCalloutColumn(Canvas& canvas, std::initializer_list<std::string_view> li
     const int panelX = anchor == CalloutAnchor::right ? width - margin - panelWidth :
         anchor == CalloutAnchor::center ? (width - panelWidth) / 2 :
         std::clamp(leftEdge, margin, std::max(margin, width - margin - panelWidth));
-    if (lastRow) *lastRow = {panelX,height-margin-padding-textHeight,panelWidth,lineHeight+gap};
-    int tipY=height-margin-padding-lineHeight;
+    const CalloutRow bounds{panelX,height-margin-panelHeight,panelWidth,panelHeight};
+    if (panel) panel->bounds = bounds;
+    const int textTop = height-margin-topPadding;
+    if (lastRow) *lastRow = {panelX,textTop-textHeight,panelWidth,lineHeight+gap};
+    int tipY=textTop-lineHeight;
     for (size_t index = 0; index < hints.size(); ++index) {
         canvas.tooltip(panelX,tipY,panelWidth,lineHeight+gap,caret && caret->row==int(index)?"Edit text":hints[index]);
         tipY-=lineHeight+gap;
     }
     const int origin = panelX + padding - left;
     if (backdrop)
-        canvas.rect(panelX, height - margin - textHeight - 2 * padding, panelWidth,
-                    textHeight + 2 * padding, {.09f, .12f, .16f});
+        canvas.rect(bounds.x,bounds.y,bounds.width,bounds.height,{.09f, .12f, .16f});
     constexpr Color foreground{.82f, .94f, .98f};
     for (const auto& placement : placements) {
         const auto& glyph = *placement.glyph;
-        const int baseline = height - margin - padding - font.ascent - placement.row * (lineHeight + gap);
+        const int baseline = textTop - font.ascent - placement.row * (lineHeight + gap);
         canvas.glyph(glyph, origin + placement.x, baseline, foreground);
     }
     if (caret) {
-        const int baselineTop = height - margin - padding - caret->row * (lineHeight + gap);
+        const int baselineTop = textTop - caret->row * (lineHeight + gap);
         const int top = caret->row == 0 ? height - margin : baselineTop + gap;
-        const int bottom = caret->row == 0 ? height - margin - textHeight - 2 * padding :
+        const int bottom = caret->row == 0 ? bounds.y :
                                              baselineTop - lineHeight - padding;
         const auto stroke = [&](int x, int y, int w, int h) {
             canvas.rect(x, y, w, h, foreground);

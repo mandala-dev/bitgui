@@ -230,9 +230,12 @@ struct Gallery {
                     ui.rect(x, mid + int((t - b) * .42 * reference.sample(position)), 1, 2, amber);
                 ui.rect(x, mid + int((t - b) * .42 * current.sample(position)), 1, 3, accent);
             }
-            line(name, l, t + 10, r, ink);
-            if (showReference)
-                line("Reference", l, b - 17, r, amber);
+            CalloutPanel signalLabel{32};
+            drawCalloutColumn(ui,{name},w,t+48,t-12,CalloutAnchor::left,r-l-96,
+                              {},true,l,nullptr,&signalLabel);
+            const auto& box = signalLabel.bounds;
+            if (showReference && box.width)
+                HudControl({box.x+box.width+4,box.y,92,box.height}).choice(ui,"Reference",false,true);
         }
     }
     void drawScope(int w, int h) {

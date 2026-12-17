@@ -39,6 +39,18 @@ static void checkGizmo() {
 
 static void checkEditors(bitgui::Canvas& canvas) {
     using namespace bitgui;
+    CalloutPanel panel{32};
+    auto column = [&](std::initializer_list<std::string_view> lines, int height) {
+        drawCalloutColumn(canvas,lines,480,height,0,CalloutAnchor::left,220,{},true,12,nullptr,&panel);
+        return panel.bounds;
+    };
+    const auto single = column({"Name"},400);
+    const auto pair = column({"Name","Material"},400);
+    check(single.height >= 32 && single.y + single.height == pair.y + pair.height,
+          "one and two line panels align at the top");
+    check(pair.height == std::max(32,2*(canvas.font().ascent+canvas.font().descent)+11),
+          "panel bounds include the line gap and both margins");
+    check(!column({"Hidden"},16).width, "clipped panels discard stale bounds");
     const CalloutRow band{10, 70, 260, 40};
     const auto value = HudControl::readout(canvas,band,"Frame 12","",true,false,CalloutAnchor::right);
     check(value.width > 0 && value.x + value.width == 270, "right aligned readout");

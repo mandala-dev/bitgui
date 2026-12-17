@@ -17,10 +17,18 @@ struct CalloutRow {
     bool contains(int px, int py) const { return px >= x && px < x+width && py >= y && py < y+height; }
 };
 
+// A neighbouring control can share the entire column's bounds, including
+// padding. The minimum height keeps a one-line column tall enough for touch.
+struct CalloutPanel {
+    int minimumHeight = 0;
+    CalloutRow bounds{};
+};
+
 struct CalloutCaret { size_t offset; int row = 0; };
 
 int drawCalloutColumn(Canvas& canvas, std::initializer_list<std::string_view> lines,
                       int width, int height, int bar, CalloutAnchor anchor, int maxWidth,
-                      std::optional<CalloutCaret> caret = std::nullopt, bool backdrop = true, int leftEdge = 12, CalloutRow* lastRow = nullptr);
+                      std::optional<CalloutCaret> caret = std::nullopt, bool backdrop = true, int leftEdge = 12, CalloutRow* lastRow = nullptr,
+                      CalloutPanel* panel = nullptr);
 
 } // namespace bitgui

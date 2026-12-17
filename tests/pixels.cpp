@@ -207,6 +207,17 @@ int main(int argc, char** argv) try {
     std::printf("GL %s, %s\n", glGetString(GL_VERSION), glGetString(GL_RENDERER));
     {
         bitgui::Canvas canvas(bitgui::BdfFont::load(argv[1]));
+        using Bar = bitgui::ViewportBar;
+        for (bool mirrored : {false,true}) {
+            Bar bar(240,300,true);
+            bar.setMirrored(mirrored);
+            const int icons=bar.occupiedHeight();
+            bar.reserveLabels(canvas.font(),true,[](Bar::Button)->Bar::Help { return {"A long control label",{}}; });
+            const int top=bar.occupiedHeight();
+            check(top > icons + canvas.font().ascent + canvas.font().descent + 4, "reserve wrapped rows");
+            check(bar.hit(20,top-1)==Bar::Button::background && !bar.hit(20,top), "caption hit bounds");
+            check(bar.pullUpRow(Bar::Button::mode,120,40,0).y==top, "pull-up overlaps captions");
+        }
         checkEditors(canvas);
         checkTooltips(canvas);
         check(bitgui::measureBdfLine(canvas.font(), u8"gé") == 8, "UTF-8 caption width");

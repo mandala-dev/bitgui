@@ -182,6 +182,17 @@ struct Gallery {
         const int right = w - 164, top = h - header - 26;
         return HudControl({right, top - 44 * (1 + int(id)), 150, 40});
     }
+    static ViewportBar::Help describe(Button b) {
+            switch(b){
+            case Button::mode:return {{}, "Tap to switch between Pick and Orbit"};
+            case Button::gamepad:return {"Transport","Play or pause the signal (Space)"};
+            case Button::save:return {"Capture","Capture reference trace (S)"};
+            case Button::more:return {"Parameters","Oscillator parameters (F2)"};
+            case Button::zoomExtents:return {"Zoom extents","Fit the whole timeline"};
+            case Button::focus:return {"Reset view","Reset timeline view"};
+            default:return {};
+            }
+        }
     ViewportBar bar(int w, int h) const {
         ViewportBar b(w, h, chrome);
         b.setMirrored(leftHanded);
@@ -192,13 +203,14 @@ struct Gallery {
             b.appendTrailing(Button::window, false, true, displayMenu);
             b.append(Button::more);
         }
+        if (controlLabels) b.reserveLabels(ui.font(),barInput.selecting(),describe);
         return b;
     }
     void line(std::string_view s, int x, int y, int right, Color color) {
         drawBdfLine(ui, s, x, right, y, color);
     }
     void drawSignal(int w, int h) {
-        const int base = chrome ? ViewportBar::height(h) : 0;
+        const int base = chrome ? bar(w,h).occupiedHeight() : 0;
         const int tracks = timelineHeight + 2 * keyTrackHeight;
         const int l = 24, r = w - 188, b = base + tracks + 34, t = h - header - 80;
         if (r > l && t > b) {
@@ -223,7 +235,7 @@ struct Gallery {
         }
     }
     void drawScope(int w, int h) {
-        const int base = chrome ? ViewportBar::height(h) : 0;
+        const int base = chrome ? bar(w,h).occupiedHeight() : 0;
         const int tracks = timelineHeight + 2 * keyTrackHeight;
         for (auto id : {Control::grid, Control::gain, Control::wave, Control::name}) {
             auto c = widget(id, w, h);
@@ -257,17 +269,7 @@ struct Gallery {
             drawKeyDiamond(ui, scale, 1, tracks, k, amber);
         drawTimelinePlayhead(ui, scale, frame, tracks);
         ui.setVerticalOrigin(0);
-        bar(w, h).draw(ui, barInput.selecting(), accent, controlLabels,[](Button b)->ViewportBar::Help {
-            switch(b){
-            case Button::mode:return {{}, "Tap to switch between Pick and Orbit"};
-            case Button::gamepad:return {"Transport","Play or pause the signal (Space)"};
-            case Button::save:return {"Capture","Capture reference trace (S)"};
-            case Button::more:return {"Parameters","Oscillator parameters (F2)"};
-            case Button::zoomExtents:return {"Zoom extents","Fit the whole timeline"};
-            case Button::focus:return {"Reset view","Reset timeline view"};
-            default:return {};
-            }
-        });
+        bar(w, h).draw(ui, barInput.selecting(), accent, controlLabels,describe);
         if (displayMenu && chrome) {
             widget(Control::handedness,w,h).toggle(ui,"Left-handed toolbar",leftHanded,"Place transport on the left");
             widget(Control::labels,w,h).toggle(ui,"Show control labels",controlLabels);
@@ -591,7 +593,7 @@ struct Gallery {
                 return;
             }
             const int timelineTop =
-                (chrome ? ViewportBar::height(h) : 0) + timelineHeight + 2 * keyTrackHeight;
+                (chrome ? bar(w,h).occupiedHeight() : 0) + timelineHeight + 2 * keyTrackHeight;
             if (y < timelineTop && x < scale.left)
                 playing = !playing;
             else if (y < timelineTop || tool == NavigationTool::select || tool == NavigationTool::orbit)

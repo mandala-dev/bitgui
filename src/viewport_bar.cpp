@@ -46,13 +46,14 @@ CalloutRow ViewportBar::pullUpRow(Button anchor, int panelWidth, int rowHeight, 
     for (int i = 0; i < count; ++i) {
         if (slots[i].button != anchor) continue;
         const int w = std::min(width, panelWidth);
-        return {screenX(std::min(logicalLeft(i), width - w), w), size + rowHeight * rowFromBottom, w, rowHeight};
+        return {screenX(std::min(logicalLeft(i), width - w), w), occupiedHeight() + rowHeight * rowFromBottom, w, rowHeight};
     }
     return {};
 }
 
 std::optional<ViewportBar::Button> ViewportBar::hit(int x, int y) const {
-    if (x < 0 || x >= width || y < 0 || y >= size) return {};
+    if (x < 0 || x >= width || y < 0 || y >= occupiedHeight()) return {};
+    if (y >= size) return Button::background;
     x = screenX(x, 1);
     if (gamepad && x >= width-pitch) return Button::gamepad;
     for (int i = 0; i < count; ++i) {
@@ -63,10 +64,14 @@ std::optional<ViewportBar::Button> ViewportBar::hit(int x, int y) const {
     return {};
 }
 
-void ViewportBar::draw(Canvas& c, bool select, Color accent, bool labels, Help (*describe)(Button)) const {
-    if (!size) return;
-    const Color plate{.09f,.12f,.16f,.74f}, idle{.8f,.83f,.85f}, line{.5f,.56f,.6f,.8f};
-    if (count) c.rect(visible ? 0 : screenX(0,pitch),0,visible ? width : pitch,size,plate);
+void ViewportBar::reserveLabels(const BdfFont& font, bool select, Help (*describe)(Button)) {
+    labelHeight = size ? layoutCaptions(nullptr,font,select,true,describe) : 0;
+}
+
+int ViewportBar::layoutCaptions(Canvas* canvas, const BdfFont& font, bool select, bool labels,
+                                Help (*describe)(Button)) const {
+    const Color plate{.09f,.12f,.16f,.74f}, idle{.8f,.83f,.85f};
+    const int h=font.ascent+font.descent+4;
     std::vector<int> rowEnds;
     auto caption = [&](Button button, int left, bool enabled) {
         static constexpr std::string_view names[]{"Controls","Pick / Orbit","Focus","Interactive","",
@@ -80,19 +85,33 @@ void ViewportBar::draw(Canvas& c, bool select, Color accent, bool labels, Help (
         const auto help=describe?describe(button):Help{};
         if(!help.caption.empty()) name=help.caption;
         auto hint=help.description.empty()?name:help.description;
-        if(!enabled) c.tooltip(left,0,pitch,size,std::string(hint)+" (unavailable)");
-        else c.tooltip(left,0,pitch,size,labels && hint == name ? std::string_view{} : hint);
+        if(canvas && !enabled) canvas->tooltip(left,0,pitch,size,std::string(hint)+" (unavailable)");
+        else if(canvas) canvas->tooltip(left,0,pitch,size,labels && hint == name ? std::string_view{} : hint);
         if (!labels) return;
-        const int advance = measureBdfLine(c.font(), name);
+        const int advance = measureBdfLine(font, name);
         const int w=std::min(width,advance+8), x=std::clamp(left+(pitch-w)/2,0,width-w);
         size_t row=0;
         while(row<rowEnds.size() && rowEnds[row]>x) ++row;
         if(row==rowEnds.size()) rowEnds.push_back(0);
         rowEnds[row]=x+w+1;
-        const int h=c.font().ascent+c.font().descent+4, y=size+int(row)*h;
-        c.rect(x,y,w,h,plate);
-        drawBdfLine(c,name,x+4,x+w,y+2+c.font().descent,idle);
+        if (!canvas) return;
+        const int y=size+int(row)*h;
+        canvas->rect(x,y,w,h,plate);
+        drawBdfLine(*canvas,name,x+4,x+w,y+2+font.descent,idle);
     };
+    if (mirrored && gamepad) caption(Button::gamepad,0,true);
+    for (int n=0; n<count; ++n) {
+        const int i = mirrored ? count-1-n : n;
+        caption(slots[i].button,screenX(logicalLeft(i),pitch),slots[i].enabled);
+    }
+    if (!mirrored && gamepad) caption(Button::gamepad,width-pitch,true);
+    return int(rowEnds.size())*h;
+}
+
+void ViewportBar::draw(Canvas& c, bool select, Color accent, bool labels, Help (*describe)(Button)) const {
+    if (!size) return;
+    const Color plate{.09f,.12f,.16f,.74f}, idle{.8f,.83f,.85f}, line{.5f,.56f,.6f,.8f};
+    if (count) c.rect(visible ? 0 : screenX(0,pitch),0,visible ? width : pitch,size,plate);
     if (gamepad) {
         if (!count) c.rect(screenX(width-pitch,pitch),0,pitch,size,plate);
         constexpr const char* pad[] = {
@@ -214,12 +233,7 @@ void ViewportBar::draw(Canvas& c, bool select, Color accent, bool labels, Help (
                         (size-font.ascent+font.descent)/2,ink);
         }
     }
-    if (mirrored && gamepad) caption(Button::gamepad,0,true);
-    for (int n=0; n<count; ++n) {
-        const int i = mirrored ? count-1-n : n;
-        caption(slots[i].button,screenX(logicalLeft(i),pitch),slots[i].enabled);
-    }
-    if (!mirrored && gamepad) caption(Button::gamepad,width-pitch,true);
+    layoutCaptions(&c,c.font(),select,labels,describe);
 }
 
 bool ViewportBarInput::takeFocus(Uint64 now) {

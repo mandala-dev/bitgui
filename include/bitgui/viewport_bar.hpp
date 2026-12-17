@@ -26,10 +26,14 @@ public:
     CalloutRow pullUpRow(Button anchor, int panelWidth, int rowHeight, int rowFromBottom) const;
     std::optional<Button> hit(int x, int y) const;
     struct Help { std::string_view caption, description; };
+    // Call after adding tools, with the same caption provider used for drawing.
+    void reserveLabels(const BdfFont&, bool select, Help (*describe)(Button) = nullptr);
+    int occupiedHeight() const { return size + labelHeight; }
     void draw(Canvas& canvas, bool select, Color accent, bool labels = false,
               Help (*describe)(Button) = nullptr) const;
 private:
-    int width, size, pitch;
+    int layoutCaptions(Canvas*, const BdfFont&, bool select, bool labels, Help (*describe)(Button)) const;
+    int width, size, pitch, labelHeight = 0;
     struct Slot { Button button; bool divider, enabled, active; };
     std::array<Slot, 32> slots{};
     int count = 0, trailing = 0;

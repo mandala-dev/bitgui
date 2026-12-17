@@ -1,5 +1,8 @@
 #include "bitgui/number_pad.hpp"
 #include "bitgui/numeric_hud_menu.hpp"
+#include "bitgui/text_edit.hpp"
+#include <algorithm>
+#include <stdexcept>
 #include <cmath>
 #include <locale>
 #include <sstream>
@@ -7,15 +10,16 @@
 namespace bitgui {
 namespace {
 constexpr char keys[] = "789<456-123.0X= ";
+constexpr int spareCell = 15;
 CalloutRow cell(CalloutRow b, int i) {
     int col = i % 4, row = 3 - i / 4;
     int x = b.x + b.width * col / 4, y = b.y + b.height * row / 4;
     return {x, y, b.x + b.width * (col + 1) / 4 - x, b.y + b.height * (row + 1) / 4 - y};
 }
 } // namespace
-NumberPad::NumberPad(float initial) : text(formatHudNumber(initial)) {}
+NumberPad::NumberPad(float initial) : text(formatHudNumber(initial)), caret(text.size()) {}
 void NumberPad::draw(Canvas &c, CalloutRow b) const {
-    for (int i = 0; i < 15; ++i) {
+    for (int i = 0; i < spareCell; ++i) {
         char k = keys[i];
         HudControl(cell(b, i))
             .button(c, k == '='   ? "OK"
@@ -29,22 +33,17 @@ NumberPad::Action NumberPad::input(char c) {
         return Action::accept;
     if (c == 'X')
         return Action::cancel;
-    if (c == '<') {
-        if (replace)
-            text.clear();
-        else if (!text.empty())
-            text.pop_back();
-    } else if (c != ' ') {
-        if (replace)
-            text.clear();
-        if (text.size() < 20)
-            text += c;
+    if (replace) {
+        text.clear();
+        caret = 0;
+        replace = false;
     }
-    replace = false;
+    if (c == '<') editTextKey(text, caret, SDLK_BACKSPACE);
+    else if (text.size() < 64) text.insert(caret++, 1, c);
     return Action::edit;
 }
 NumberPad::Action NumberPad::press(int x, int y, CalloutRow bounds) {
-    for (int i = 0; i < 15; ++i)
+    for (int i = 0; i < spareCell; ++i)
         if (cell(bounds, i).contains(x, y))
             return input(keys[i]);
     return Action::edit;
@@ -82,5 +81,72 @@ std::optional<float> NumberPad::number() const {
     if (in >> v && (in >> std::ws).eof() && std::isfinite(v))
         return v;
     return {};
+}
+
+NumberFields::NumberFields(std::string name, std::vector<Field> values, std::string extra)
+    : title(std::move(name)), option(std::move(extra)), fields(std::move(values)) {
+    if (fields.empty()) throw std::invalid_argument("Expected at least one numeric field");
+}
+
+void NumberFields::focus(size_t index) {
+    fields.at(index).pad.selectAll();
+    active = index;
+}
+
+void NumberFields::draw(Canvas &canvas, int width, int height) {
+    constexpr int preferredWidth = 368, preferredRow = 42, padRows = 4;
+    const int count = int(fields.size());
+    const int rows = padRows + 2;
+    const int row = std::min(preferredRow, height / rows);
+    const int w = std::min(width, preferredWidth), left = (width - w) / 2;
+    const int bottom = (height - rows * row) / 2;
+    const int top = bottom + (rows - 1) * row;
+    const int extra = option.empty() ? 0 : w / 2;
+    canvas.rect(left, bottom, w, rows * row, {.055f,.085f,.11f,.95f});
+    HudControl({left, top, w - extra, row}).button(canvas, title);
+    optionRow = {left+w-extra, top, extra, row};
+    if (extra) HudControl(optionRow).disclosure(canvas, option, {});
+    for (int i = 0; i < count; ++i) {
+        auto &field = fields[i];
+        const int x = left + i * w / count;
+        field.bounds = {x, top-row, left+(i+1)*w/count-x, row};
+        const bool current = size_t(i) == active;
+        auto value = field.pad.value();
+        if (current && !field.pad.replace) value.insert(field.pad.caret, "|");
+        const auto text = field.label + "  " + value;
+        HudControl(field.bounds).choice(canvas, text, current, current, true,
+            count > 1 ? text + "  |  Tab or Shift+Tab to switch fields" : "Type to replace the value");
+    }
+    keypad = {left, bottom, w, padRows * row};
+    fields[active].pad.draw(canvas, keypad);
+    if (count > 1)
+        HudControl(cell(keypad,spareCell)).choice(canvas,"Next",false,true,true,"Next field (Tab)");
+}
+
+NumberFields::Action NumberFields::press(int x, int y) {
+    if (optionRow.contains(x,y)) return Action::option;
+    if (fields.size() > 1 && cell(keypad,spareCell).contains(x,y)) return key(SDLK_TAB,0);
+    for (size_t i = 0; i < fields.size(); ++i)
+        if (fields[i].bounds.contains(x,y)) {
+            focus(i);
+            return Action::edit;
+        }
+    return fields[active].pad.press(x,y,keypad);
+}
+
+NumberFields::Action NumberFields::key(SDL_Keycode key, SDL_Keymod mod) {
+    if (mod & (SDL_KMOD_CTRL | SDL_KMOD_ALT | SDL_KMOD_GUI)) return Action::edit;
+    auto &pad = fields[active].pad;
+    if (key == SDLK_TAB) {
+        const auto step = mod & SDL_KMOD_SHIFT ? fields.size() - 1 : 1;
+        focus((active + step) % fields.size());
+    } else if (key == SDLK_COMMA || key == SDLK_SPACE) {
+        // A comma followed by whitespace is one separator in a typed tuple.
+        if (active + 1 < fields.size() && !pad.replace) focus(active + 1);
+    } else if (key == SDLK_E) return pad.input('e');
+    else if (key == SDLK_PLUS || key == SDLK_KP_PLUS) return pad.input('+');
+    else if (key != SDLK_BACKSPACE && editTextKey(pad.text, pad.caret, key)) pad.replace = false;
+    else return pad.key(key);
+    return Action::edit;
 }
 } // namespace bitgui

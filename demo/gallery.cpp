@@ -4,6 +4,7 @@
 #include <GLES3/gl3.h>
 
 #include <bitgui/color_picker.hpp>
+#include <bitgui/number_pad.hpp>
 #include <bitgui/console.hpp>
 #include <bitgui/hud_control.hpp>
 #include <bitgui/navigation_toolbar.hpp>
@@ -57,9 +58,7 @@ struct Gallery {
     Color accent{.28f, .86f, .76f};
     ColorPalette swatches{};
     std::optional<ColorPicker> picker;
-    NumericHudMenu parameters{"Oscillator",
-                              {Row("Cycles", cycles), Row("Amplitude", amplitude)},
-                              "Type a number   Enter apply   Up/Down choose"};
+    std::optional<NumberFields> parameters;
     NumericHudMenu waves{"Wave shape", {Row("Sine"), Row("Triangle"), Row("Pulse")}};
     bool choosingWave = false;
     int wave = 0;
@@ -133,6 +132,8 @@ struct Gallery {
         barInput.reset();
         if (picker)
             picker->release();
+        if (page == numbers)
+            parameters.emplace("Oscillator   |   Tab to switch", std::vector<NumberFields::Field>{{"Cycles",cycles},{"Amplitude",amplitude}});
         if (page == palette)
             picker.emplace(PickerValue{4, {accent.r, accent.g, accent.b, 1}}, swatches);
         if (page == workspace && folders.folder().empty()) {
@@ -303,7 +304,7 @@ struct Gallery {
             drawScope(w, h);
             break;
         case numbers:
-            parameters.draw(ui, w, h - header, accent);
+            parameters->draw(ui, w, h - header);
             break;
         case palette:
             picker->draw(ui, w, h - header);
@@ -349,6 +350,19 @@ struct Gallery {
             message = e.code().message();
         }
     }
+    void editSignal(NumberFields::Action action) {
+        if (action == NumberFields::Action::cancel) open(scope);
+        if (action != NumberFields::Action::accept) return;
+        auto count = parameters->number(0), level = parameters->number(1);
+        if (!count || !level || *count <= 0 || *level <= 0) {
+            message = "Enter two positive numbers";
+            return;
+        }
+        cycles = *count;
+        amplitude = *level;
+        message.clear();
+        open(scope);
+    }
     void applyWave() {
         wave = int(waves.choiceIndex());
         waveName = waves.choice();
@@ -370,7 +384,7 @@ struct Gallery {
             return;
         }
         if (page == numbers) {
-            parameters.key(k, mod);
+            editSignal(parameters->key(k, mod));
             return;
         }
         if (page == notes) {
@@ -551,8 +565,10 @@ struct Gallery {
             selected = nodes.current();
             return;
         }
-        if (page == numbers && down)
-            parameters.pick(x, y, ui.font(), w, h - header);
+        if (page == numbers && down) {
+            editSignal(parameters->press(x, y));
+            return;
+        }
         if (page != scope)
             return;
         std::optional<Control> hit;

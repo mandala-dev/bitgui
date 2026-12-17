@@ -6,6 +6,7 @@
 #include "bitgui/text_panel.hpp"
 #include "bitgui/text_pad.hpp"
 #include "bitgui/color_picker.hpp"
+#include "bitgui/number_pad.hpp"
 #include "bitgui/transform_gizmo.hpp"
 #include <cmath>
 #include <SDL3/SDL.h>
@@ -39,6 +40,29 @@ static void checkGizmo() {
 
 static void checkEditors(bitgui::Canvas& canvas) {
     using namespace bitgui;
+    NumberFields fields("Size", {{"X",1},{"Y",2},{"Z",3}}, "More");
+    fields.draw(canvas, 368, 252);
+    fields.key(SDLK_8,0);
+    fields.key(SDLK_TAB,0);
+    fields.key(SDLK_PERIOD,0);
+    fields.key(SDLK_3,0);
+    fields.key(SDLK_TAB,0);
+    fields.key(SDLK_9,0);
+    fields.key(SDLK_TAB,SDL_KMOD_SHIFT);
+    fields.key(SDLK_4,0);
+    check(fields.number(0)==8 && fields.number(1)==4 && fields.number(2)==9, "tab and shift-tab replace only one field");
+    fields.press(12,180);
+    for (auto k : {SDLK_2,SDLK_COMMA,SDLK_SPACE,SDLK_MINUS,SDLK_1,SDLK_SPACE,SDLK_3,SDLK_E,SDLK_2})
+        fields.key(k,0);
+    check(fields.number(0)==2 && fields.number(1)==-1 && fields.number(2)==300, "typed tuple and exponent");
+    fields.press(140,180);
+    fields.press(25,145);
+    check(fields.number(1)==7 && fields.number(2)==300, "tap a field and use the shared keypad");
+    check(fields.press(260,235)==NumberFields::Action::option, "optional action");
+    check(fields.press(200,20)==NumberFields::Action::accept, "apply all components");
+    fields.press(320,20);
+    fields.key(SDLK_MINUS,0);
+    check(!fields.number(2), "incomplete numbers stay invalid");
     CalloutPanel panel{32};
     auto column = [&](std::initializer_list<std::string_view> lines, int height) {
         drawCalloutColumn(canvas,lines,480,height,0,CalloutAnchor::left,220,{},true,12,nullptr,&panel);

@@ -1,5 +1,5 @@
 #pragma once
-#include "canvas.hpp"
+#include "overlay_text.hpp"
 
 #include <SDL3/SDL_keycode.h>
 #include <optional>
@@ -28,6 +28,9 @@ public:
     void setLabel(size_t index, std::string label) { rows.at(index).label=std::move(label); }
     size_t choiceIndex() const { return active; }
     std::string_view choice() const { return rows.at(active).label; }
+    void anchorTo(CalloutRow row) { anchor = row; }
+    void setBottomInset(int height) { bottomInset = height; }
+    CalloutRow selectedBounds() const;
     void highlight(std::string_view name);
     bool pick(int x, int y, const bitgui::BdfFont& font, int width, int height);
     void key(SDL_Keycode key, SDL_Keymod modifiers);
@@ -39,6 +42,9 @@ private:
     std::string title, hint;
     std::vector<Row> rows;
     size_t active = 0;
+    CalloutRow anchor{};
+    int bottomInset = 0;
+    mutable CalloutRow firstRow{};
     mutable int firstVisible = 0;
     std::optional<std::string> draft;
     bool invalid = false;

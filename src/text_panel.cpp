@@ -18,38 +18,7 @@ TextPanel::TextPanel(std::string_view contents) {
 
 void TextPanel::wrap(const bitgui::BdfFont& font, int width) {
     columns = width;
-    lines.clear();
-    const std::string_view all(text);
-    size_t start = 0;
-    while (start < all.size()) {
-        const size_t newline = all.find('\n', start);
-        auto line = all.substr(start, newline == all.npos ? all.npos : newline - start);
-        if (line.empty()) lines.push_back(line);
-        while (!line.empty()) {
-            const auto* cursor = line.data();
-            size_t remaining = line.size(), fit = 0, space = line.npos;
-            int x = 0;
-            while (remaining) {
-                const size_t offset = line.size() - remaining;
-                const auto ch = SDL_StepUTF8(&cursor, &remaining);
-                const auto* glyph = font.find(ch);
-                if (glyph && x + std::max(glyph->advance, glyph->x + glyph->width) > width && offset)
-                    break;
-                if (ch == ' ' && offset) space = offset;
-                if (glyph) x += glyph->advance;
-                fit = line.size() - remaining;
-            }
-            const size_t end = fit < line.size() && space != line.npos ? space : fit;
-            lines.push_back(line.substr(0, end));
-            line.remove_prefix(end);
-            if (end < fit || end == space) {
-                const auto next = line.find_first_not_of(' ');
-                line.remove_prefix(next == line.npos ? line.size() : next);
-            }
-        }
-        if (newline == all.npos) break;
-        start = newline + 1;
-    }
+    lines = wrapBdfText(font,text,width);
 }
 
 void TextPanel::scroll(int rows) {

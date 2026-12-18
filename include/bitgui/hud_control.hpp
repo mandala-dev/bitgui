@@ -7,6 +7,7 @@ namespace bitgui {
 class HudControl {
 public:
     explicit HudControl(CalloutRow bounds) : box(bounds) {}
+    CalloutRow bounds() const { return box; }
     bool contains(int x, int y) const { return box.contains(x, y); }
     void button(Canvas& canvas, std::string_view label) const;
     void disclosure(Canvas& canvas, std::string_view text, std::string_view hint, bool accented = false) const;
@@ -16,6 +17,13 @@ public:
     static CalloutRow readout(Canvas& canvas, CalloutRow band, std::string_view text,
                               std::string_view hint, bool accented = false, bool action = false,
                               CalloutAnchor anchor = CalloutAnchor::left);
+    struct Field {
+        std::string_view label, value, hint = {};
+        CalloutRow* action = nullptr;
+    };
+    // Top-aligned label/value rows. Supplying an action requests a disclosure
+    // arrow and receives the visible row bounds for pointer handling.
+    static CalloutRow readoutColumn(Canvas& canvas, CalloutRow area, std::initializer_list<Field> fields);
     void choice(Canvas& canvas, std::string_view label, bool highlighted, bool accented = false,
                 bool enabled = true, std::string_view hint = {}) const;
     void closeButton(Canvas& canvas, std::string_view hint) const;

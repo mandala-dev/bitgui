@@ -5,7 +5,15 @@
 namespace bitgui {
 namespace {
 constexpr Color panel{.09f,.12f,.16f,.94f}, ink{.85f,.94f,.98f}, accent{.22f,.93f,1}, track{.35f,.4f,.46f};
-constexpr int padding = 8;
+constexpr int padding = CalloutPanel::textInset, arrowSpace = 22, touchHeight = 32;
+
+void disclosureArrow(Canvas& c, CalloutRow box) {
+    const int center = box.y + box.height/2;
+    for (int i=0; i<5; ++i) {
+        c.rect(box.x+box.width-10-i,center+i,2,2,accent);
+        c.rect(box.x+box.width-10-i,center-i,2,2,accent);
+    }
+}
 }
 void HudControl::background(Canvas& c) const { c.rect(box.x,box.y,box.width,box.height,panel); }
 bool HudControl::label(Canvas& c, std::string_view text, int center, bool accented, bool enabled) const {
@@ -21,9 +29,8 @@ void HudControl::button(Canvas& c, std::string_view text) const {
 }
 CalloutRow HudControl::readout(Canvas& c, CalloutRow band, std::string_view text, std::string_view hint,
                                bool accented, bool action, CalloutAnchor anchor) {
-    constexpr int arrowSpace = 22;
     const int inset = padding + (action ? arrowSpace : padding);
-    const int height = std::max(action ? 32 : 0, c.font().ascent + c.font().descent + padding);
+    const int height = std::max(action ? touchHeight : 0, c.font().ascent + c.font().descent + padding);
     if (text.empty() || band.width <= inset || band.height < height) return {};
     const int width = std::min(band.width, measureBdfLine(c.font(), text) + inset);
     const int dx = anchor == CalloutAnchor::right ? band.width-width :
@@ -34,15 +41,47 @@ CalloutRow HudControl::readout(Canvas& c, CalloutRow band, std::string_view text
     else control.choice(c,text,false,accented,true,hint);
     return bounds;
 }
+CalloutRow HudControl::readoutColumn(Canvas& c, CalloutRow area, std::initializer_list<Field> fields) {
+    constexpr int gap = 2;
+    const auto& font = c.font();
+    const int height = std::max(touchHeight,font.ascent+font.descent+padding);
+    int labelWidth = 0, valueWidth = 0;
+    for (const auto& field : fields) {
+        if (field.action) *field.action = {};
+        labelWidth = std::max(labelWidth,measureBdfLine(font,field.label));
+        valueWidth = std::max(valueWidth,measureBdfLine(font,field.value)+(field.action ? arrowSpace : padding));
+    }
+    const int valueX = area.x + padding + labelWidth + padding;
+    const int right = std::min(area.x+area.width,valueX+valueWidth);
+    const int top = area.y + area.height;
+    CalloutRow column{area.x,top,right-area.x,0};
+    for (const auto& field : fields) {
+        const int y = column.y - height - (column.height ? gap : 0);
+        const int end = right - (field.action ? arrowSpace : padding);
+        if (y < area.y || end <= valueX) break;
+        const CalloutRow row{area.x,y,column.width,height};
+        HudControl(row).background(c);
+        const int baseline = y + height/2 - (font.ascent-font.descent)/2;
+        drawBdfLine(c,field.label,row.x+padding,valueX,baseline,ink);
+        bool clipped;
+        drawBdfLine(c,field.value,valueX,end,baseline,ink,&clipped);
+        if (field.action) {
+            disclosureArrow(c,row);
+            *field.action = row;
+        }
+        c.tooltip(row.x,y,row.width,height,clipped && field.hint.empty() ? field.value : field.hint);
+        column.y = y;
+        column.height = top-y;
+    }
+    return column.height ? column : CalloutRow{};
+}
+
 void HudControl::disclosure(Canvas& c, std::string_view text, std::string_view hint, bool accented) const {
     background(c);
     const int center = box.y + box.height/2;
     const int baseline = center - (c.font().ascent-c.font().descent)/2;
-    drawBdfLine(c,text,box.x+padding,box.x+box.width-22,baseline,accented ? accent : ink);
-    for (int i=0; i<5; ++i) {
-        c.rect(box.x+box.width-10-i,center+i,2,2,accent);
-        c.rect(box.x+box.width-10-i,center-i,2,2,accent);
-    }
+    drawBdfLine(c,text,box.x+padding,box.x+box.width-arrowSpace,baseline,accented ? accent : ink);
+    disclosureArrow(c,box);
     c.tooltip(box.x,box.y,box.width,box.height,hint);
 }
 void HudControl::choice(Canvas& c, std::string_view text, bool highlighted, bool accented,

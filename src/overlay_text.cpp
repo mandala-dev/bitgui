@@ -44,16 +44,98 @@ int drawBdfLine(Canvas& canvas, std::string_view text, int x, int right, int bas
     });
 }
 
+CalloutRow placePopup(CalloutRow area, CalloutRow anchor, int width, int height) {
+    constexpr int gap = 4;
+    width = std::clamp(width,0,std::max(0,area.width));
+    height = std::clamp(height,0,std::max(0,area.height));
+    const int right = area.x + area.width, top = area.y + area.height;
+    const int beside = anchor.x + anchor.width + gap, before = anchor.x - gap - width;
+    int x = beside, y = anchor.y + anchor.height - height;
+    if (beside + width > right) {
+        if (before >= area.x) x = before;
+        else {
+            // Neither side fits. Drop below the row or open upwards near the bottom.
+            x = anchor.x;
+            const int below = anchor.y - gap - height, above = anchor.y + anchor.height + gap;
+            y = below >= area.y || above + height > top ? below : above;
+        }
+    }
+    return {std::clamp(x,area.x,right-width),std::clamp(y,area.y,top-height),width,height};
+}
+
+std::vector<std::string_view> wrapBdfText(const BdfFont& font, std::string_view all, int width) {
+    std::vector<std::string_view> lines;
+    size_t start = 0;
+    while (start < all.size()) {
+        const size_t newline = all.find('\n', start);
+        auto line = all.substr(start, newline == all.npos ? all.npos : newline - start);
+        if (line.empty()) lines.push_back(line);
+        while (!line.empty()) {
+            const auto* cursor = line.data();
+            size_t remaining = line.size(), fit = 0, space = line.npos;
+            int x = 0;
+            while (remaining) {
+                const size_t offset = line.size() - remaining;
+                const auto ch = SDL_StepUTF8(&cursor, &remaining);
+                const auto* glyph = font.find(ch);
+                if (glyph && x + std::max(glyph->advance, glyph->x + glyph->width) > width && offset)
+                    break;
+                if (ch == ' ' && offset) space = offset;
+                if (glyph) x += glyph->advance;
+                fit = line.size() - remaining;
+            }
+            const size_t end = fit < line.size() && space != line.npos ? space : fit;
+            lines.push_back(line.substr(0, end));
+            line.remove_prefix(end);
+            if (end < fit || end == space) {
+                const auto next = line.find_first_not_of(' ');
+                line.remove_prefix(next == line.npos ? line.size() : next);
+            }
+        }
+        if (newline == all.npos) break;
+        start = newline + 1;
+    }
+    return lines;
+}
+
+CalloutRow drawMenuNotice(Canvas& canvas, CalloutRow area, CalloutRow menu, std::string_view text) {
+    constexpr int inset = 8, gap = 4, stripe = 3;
+    const int line = canvas.font().ascent + canvas.font().descent + 3;
+    const int width = std::min(area.width,menu.width);
+    if (text.empty() || width <= 2*inset || area.height < line + 2*inset) return {};
+    const auto lines = wrapBdfText(canvas.font(),text,width-2*inset);
+    const int height = std::min(area.height,int(lines.size())*line + 2*inset);
+    const int below = menu.y-gap-height, above = menu.y+menu.height+gap;
+    auto box = placePopup(area,menu,width,height);
+    if (below >= area.y || above+height <= area.y+area.height) {
+        box.x = std::clamp(menu.x,area.x,area.x+area.width-width);
+        box.y = below >= area.y ? below : above;
+    }
+    const Color warm{1,.73f,.42f};
+    canvas.rect(box.x,box.y,width,height,{.15f,.105f,.08f,.97f});
+    canvas.rect(box.x,box.y,stripe,height,warm);
+    int baseline = box.y+height-inset-canvas.font().ascent;
+    bool clipped = false;
+    for (auto lineText : lines) {
+        if (baseline-canvas.font().descent < box.y+inset) { clipped = true; break; }
+        drawBdfLine(canvas,lineText,box.x+inset,box.x+width-inset,baseline,warm);
+        baseline -= line;
+    }
+    canvas.tooltip(box.x,box.y,width,height,clipped ? text : std::string_view{});
+    return box;
+}
+
 int drawCalloutColumn(Canvas& canvas, std::initializer_list<std::string_view> lines,
                       int width, int height, int bar, CalloutAnchor anchor, int maxWidth,
                       std::optional<CalloutCaret> caret, bool backdrop, int leftEdge, CalloutRow* lastRow, CalloutPanel* panel) {
     if (panel) panel->bounds = {};
     const auto& font = canvas.font();
     if (lastRow) *lastRow = {};
-    constexpr int margin = 12, padding = 4, gap = 3;
+    constexpr int margin = 12, verticalPadding = 4, gap = 3;
+    const int padding = panel ? CalloutPanel::textInset : verticalPadding;
     const int lineHeight = font.ascent + font.descent;
     const int textHeight = static_cast<int>(lines.size()) * (lineHeight + gap) - gap;
-    const int panelHeight = std::max(textHeight + 2 * padding, panel ? panel->minimumHeight : 0);
+    const int panelHeight = std::max(textHeight + 2 * verticalPadding, panel ? panel->minimumHeight : 0);
     const int topPadding = (panelHeight - textHeight) / 2;
     if (height - bar < 2 * margin + panelHeight || maxWidth <= 2 * padding)
         return width - margin;

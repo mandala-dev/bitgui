@@ -1,4 +1,5 @@
 #include "bitgui/overlay_text.hpp"
+#include "bitgui/numeric_hud_menu.hpp"
 #include "bitgui/display_space.hpp"
 #include "bitgui/hud_control.hpp"
 #include "bitgui/viewport_bar.hpp"
@@ -102,12 +103,45 @@ static void checkEditors(bitgui::Canvas& canvas) {
     check(pair.height == std::max(32,2*(canvas.font().ascent+canvas.font().descent)+11),
           "panel bounds include the line gap and both margins");
     check(!column({"Hidden"},16).width, "clipped panels discard stale bounds");
+    const CalloutRow area{8,48,584,344}, source{60,280,80,40};
+    const auto beside = placePopup(area,source,184,140);
+    check(beside.x > source.x+source.width && beside.y+beside.height == 320,"menu aligned to opener");
+    const auto left = placePopup(area,{500,60,80,40},184,140);
+    check(left.x+left.width < 500 && left.y == area.y,"edge menu opens left and stays visible");
+    const auto narrow = placePopup({0,0,240,320},source,184,140);
+    check(narrow.x >= 0 && narrow.x+narrow.width <= 240 && narrow.y+narrow.height < 280,"narrow popup below");
+    const auto notice = drawMenuNotice(canvas,area,beside,"An edit failed. Try another value.");
+    check(notice.x == beside.x && notice.y+notice.height < beside.y,"message under menu");
+    const auto above = drawMenuNotice(canvas,area,left,"An edit failed. Try another value.");
+    check(above.x == left.x && above.y > left.y+left.height,"notice clears reserved bottom area");
+    NumericHudMenu menu("Choice",{{"First"},{"Second"}});
+    menu.anchorTo(source);
+    menu.draw(canvas,600,400,{1,1,1});
+    auto row = menu.selectedBounds();
+    check(row.x > source.x+source.width && menu.pick(row.x+10,row.y-1,canvas.font(),600,400) &&
+          menu.choiceIndex()==1 && menu.selectedBounds().contains(row.x+10,row.y-1),"popup hit matches drawn row");
+    menu.setBottomInset(48);
+    menu.anchorTo({10,48,32,32});
+    menu.draw(canvas,600,400,{1,1,1});
+    check(menu.selectedBounds().y >= 48,"menu clears toolbar");
     const CalloutRow band{10, 70, 260, 40};
     const auto value = HudControl::readout(canvas,band,"Frame 12","",true,false,CalloutAnchor::right);
     check(value.width > 0 && value.x + value.width == 270, "right aligned readout");
+    const auto sameLabel = HudControl::readout(canvas,band,"Name",{});
+    check(single.width == sameLabel.width, "callout panels and HUD rows share horizontal text insets");
     const auto link = HudControl::readout(canvas,band,"Preview","Open preview",false,true);
     check(link.height >= 32 && link.contains(10,70) && !link.contains(10+link.width,70), "readout touch bounds");
     check(!HudControl::readout(canvas,{0,0,100,10},"Hidden","",true,true).width,"no clipped readout hit area");
+    CalloutRow action;
+    auto drawFields = [&](int height) {
+        return HudControl::readoutColumn(canvas,{10,70,260,height},
+            {{"A","Long value"},{"Longer","B","Preview",&action}});
+    };
+    const auto group = drawFields(90);
+    check(group.x == action.x && group.width == action.width && group.y == action.y &&
+          group.y+group.height == 160 && group.height == 2*action.height+2,
+          "field rows share left and right edges, height and top alignment");
+    check(drawFields(40).height == 32 && !action.width,"hidden field releases its hit area");
     TextPad pad;
     std::string text = "é";
     size_t caret = text.size();

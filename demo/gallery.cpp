@@ -234,12 +234,10 @@ struct Gallery {
                     ui.rect(x, mid + int((t - b) * .42 * reference.sample(position)), 1, 2, amber);
                 ui.rect(x, mid + int((t - b) * .42 * current.sample(position)), 1, 3, accent);
             }
-            CalloutPanel signalLabel{32};
-            drawCalloutColumn(ui,{name},w,t+48,t-12,CalloutAnchor::left,r-l-96,
-                              {},true,l,nullptr,&signalLabel);
-            const auto& box = signalLabel.bounds;
+            const auto box = HudControl::readoutColumn(ui,{l,t,r-l-96,h-header-t-6},
+                {{"Signal:",name},{"Shape:",waveName}});
             if (showReference && box.width)
-                HudControl({box.x+box.width+4,box.y,92,box.height}).choice(ui,"Reference",false,true);
+                HudControl({box.x+box.width+4,box.y+box.height-32,92,32}).choice(ui,"Reference",false,true);
         }
     }
     void drawScope(int w, int h) {
@@ -289,8 +287,11 @@ struct Gallery {
         if (editing || choosingWave) tips.begin();
         if (editing)
             pad.draw(ui,w,h-header,"Signal name",draft,caret,"Rename");
-        if (choosingWave)
+        if (choosingWave) {
+            waves.anchorTo(widget(Control::wave,w,h).bounds());
+            waves.setBottomInset(base);
             waves.draw(ui, w, h - header, accent);
+        }
     }
     void draw(const DisplaySpace &s) {
         const int w = s.width, h = s.height;
